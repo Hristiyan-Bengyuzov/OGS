@@ -1,0 +1,40 @@
+package database
+
+import (
+	"ogs/internal/game"
+	"ogs/internal/genre"
+	"ogs/internal/guide"
+	"ogs/internal/library"
+	"ogs/internal/order"
+	"ogs/internal/publisher"
+	"ogs/internal/receipt"
+	"ogs/internal/refund"
+	"ogs/internal/review"
+	"ogs/internal/user"
+
+	"gorm.io/gorm"
+)
+
+var Models = []any{
+	&user.User{},
+	&publisher.Publisher{},
+	&genre.Genre{},
+	&game.Game{},
+	&game.Cover{},
+	&game.File{},
+	&order.Order{},
+	&order.OrderItem{},
+	&library.LibraryEntry{},
+	&refund.RefundRequest{},
+	&receipt.Receipt{},
+	&receipt.ReceiptItem{},
+	&review.Review{},
+	&guide.Guide{},
+	&guide.Section{},
+	&guide.Image{},
+	&guide.Vote{},
+}
+
+func Migrate(db *gorm.DB) error {
+	return db.AutoMigrate(Models...)
+}
