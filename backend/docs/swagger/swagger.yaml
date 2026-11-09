@@ -1,0 +1,241 @@
+basePath: /api
+definitions:
+  CreateGenreRequest:
+    properties:
+      name:
+        example: Action
+        maxLength: 100
+        type: string
+    required:
+    - name
+    type: object
+  ErrorResponse:
+    properties:
+      error:
+        example: validation failed
+        type: string
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  GenreListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/GenreResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  GenreResponse:
+    properties:
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Action
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+    type: object
+  UpdateGenreRequest:
+    properties:
+      name:
+        example: Role-playing
+        maxLength: 100
+        type: string
+    required:
+    - name
+    type: object
+info:
+  contact: {}
+  description: REST API of the Online Game Store (OGS).
+  title: Online Game Store API
+  version: "1.0"
+paths:
+  /genres:
+    get:
+      description: Returns a page of genres. Sorted by name by default.
+      parameters:
+      - default: 20
+        description: Number of genres to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of genres to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: name
+        description: Field to order by
+        enum:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GenreListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List genres
+      tags:
+      - genres
+    post:
+      consumes:
+      - application/json
+      description: Administrators only. Genre names are unique.
+      parameters:
+      - description: Genre to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateGenreRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GenreResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: A genre with this name already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a genre
+      tags:
+      - genres
+  /genres/{genreId}:
+    delete:
+      description: Administrators only. A genre that is still assigned to games cannot
+        be deleted.
+      parameters:
+      - description: Genre ID
+        in: path
+        name: genreId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: The genre is assigned to games
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a genre
+      tags:
+      - genres
+    get:
+      parameters:
+      - description: Genre ID
+        in: path
+        name: genreId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GenreResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a genre
+      tags:
+      - genres
+    put:
+      consumes:
+      - application/json
+      description: Administrators only.
+      parameters:
+      - description: Genre ID
+        in: path
+        name: genreId
+        required: true
+        type: integer
+      - description: New genre data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateGenreRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GenreResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: A genre with this name already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update a genre
+      tags:
+      - genres
+swagger: "2.0"
