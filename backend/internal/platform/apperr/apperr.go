@@ -22,6 +22,10 @@ func Invalid(message string, fields map[string]string) *Error {
 	return &Error{Kind: KindInvalid, Message: message, Fields: fields}
 }
 
+func Validation(fields map[string]string) *Error {
+	return Invalid("validation failed", fields)
+}
+
 func NotFound(message string) *Error {
 	return &Error{Kind: KindNotFound, Message: message}
 }

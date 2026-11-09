@@ -36,7 +36,7 @@ func Struct(s any) error {
 	for _, fe := range fieldErrs {
 		fields[fe.Field()] = message(fe)
 	}
-	return apperr.Invalid("validation failed", fields)
+	return apperr.Validation(fields)
 }
 
 func message(fe validator.FieldError) string {

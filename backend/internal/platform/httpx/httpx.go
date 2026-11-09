@@ -6,9 +6,12 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"strconv"
+	"strings"
 
 	"ogs/internal/platform/apperr"
+	"ogs/internal/platform/crud"
 	"ogs/internal/platform/validation"
 
 	"github.com/go-chi/chi/v5"
@@ -60,12 +63,45 @@ func Decode(w http.ResponseWriter, r *http.Request, dst any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
-		return apperr.Invalid("invalid JSON body: "+err.Error(), nil)
+		return decodeError(err)
 	}
 	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return apperr.Invalid("request body must contain a single JSON object", nil)
 	}
 	return validation.Struct(dst)
+}
+
+func decodeError(err error) error {
+	var typeErr *json.UnmarshalTypeError
+	var maxErr *http.MaxBytesError
+	switch {
+	case errors.Is(err, io.EOF):
+		return apperr.Invalid("request body is required", nil)
+	case errors.As(err, &typeErr) && typeErr.Field != "":
+		return apperr.Validation(map[string]string{typeErr.Field: "must be " + jsonType(typeErr.Type.Kind())})
+	case errors.As(err, &maxErr):
+		return apperr.Invalid("request body must be at most "+strconv.FormatInt(maxErr.Limit/1024, 10)+" KB", nil)
+	case strings.HasPrefix(err.Error(), "json: unknown field "):
+		field := strings.Trim(strings.TrimPrefix(err.Error(), "json: unknown field "), `"`)
+		return apperr.Validation(map[string]string{field: "is not allowed"})
+	default:
+		return apperr.Invalid("request body is not valid JSON", nil)
+	}
+}
+
+func jsonType(kind reflect.Kind) string {
+	switch kind {
+	case reflect.String:
+		return "a string"
+	case reflect.Bool:
+		return "a boolean"
+	case reflect.Slice, reflect.Array:
+		return "an array"
+	case reflect.Map, reflect.Struct:
+		return "an object"
+	default:
+		return "a number"
+	}
 }
 
 func ParamID(r *http.Request, name string) (uint, error) {
@@ -74,4 +110,40 @@ func ParamID(r *http.Request, name string) (uint, error) {
 		return 0, apperr.Invalid(name+" must be a positive integer", nil)
 	}
 	return uint(id), nil
+}
+
+func ParseListOptions(r *http.Request) (crud.ListOptions, error) {
+	q := r.URL.Query()
+	opts := crud.ListOptions{
+		Limit:   crud.DefaultLimit,
+		OrderBy: q.Get("orderBy"),
+		Order:   crud.Asc,
+	}
+	fields := map[string]string{}
+
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > crud.MaxLimit {
+			fields["limit"] = "must be between 1 and " + strconv.Itoa(crud.MaxLimit)
+		}
+		opts.Limit = n
+	}
+	if v := q.Get("offset"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			fields["offset"] = "must be 0 or greater"
+		}
+		opts.Offset = n
+	}
+	if v := q.Get("order"); v != "" {
+		opts.Order = crud.SortOrder(v)
+		if opts.Order != crud.Asc && opts.Order != crud.Desc {
+			fields["order"] = "must be one of: asc, desc"
+		}
+	}
+
+	if len(fields) > 0 {
+		return crud.ListOptions{}, apperr.Validation(fields)
+	}
+	return opts, nil
 }
