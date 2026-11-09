@@ -2,10 +2,8 @@ package genre
 
 import (
 	"context"
-	"strings"
 
 	"ogs/internal/genre/dto"
-	"ogs/internal/platform/apperr"
 	"ogs/internal/platform/crud"
 )
 
@@ -26,12 +24,7 @@ func (s *Service) GetByID(ctx context.Context, id uint) (*Genre, error) {
 }
 
 func (s *Service) Create(ctx context.Context, req dto.CreateGenreRequest) (*Genre, error) {
-	name, err := normalizeName(req.Name)
-	if err != nil {
-		return nil, err
-	}
-
-	g := &Genre{Name: name}
+	g := &Genre{Name: req.Name}
 	if err := s.repo.Create(ctx, g); err != nil {
 		return nil, err
 	}
@@ -39,16 +32,11 @@ func (s *Service) Create(ctx context.Context, req dto.CreateGenreRequest) (*Genr
 }
 
 func (s *Service) Update(ctx context.Context, id uint, req dto.UpdateGenreRequest) (*Genre, error) {
-	name, err := normalizeName(req.Name)
-	if err != nil {
-		return nil, err
-	}
-
 	g, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	g.Name = name
+	g.Name = req.Name
 	if err := s.repo.Update(ctx, g); err != nil {
 		return nil, err
 	}
@@ -57,12 +45,4 @@ func (s *Service) Update(ctx context.Context, id uint, req dto.UpdateGenreReques
 
 func (s *Service) Delete(ctx context.Context, id uint) error {
 	return s.repo.Delete(ctx, id)
-}
-
-func normalizeName(name string) (string, error) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return "", apperr.Validation(map[string]string{"name": "is required"})
-	}
-	return name, nil
 }

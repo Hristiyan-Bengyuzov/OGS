@@ -68,6 +68,7 @@ func Decode(w http.ResponseWriter, r *http.Request, dst any) error {
 	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return apperr.Invalid("request body must contain a single JSON object", nil)
 	}
+	trimStrings(reflect.ValueOf(dst))
 	return validation.Struct(dst)
 }
 
