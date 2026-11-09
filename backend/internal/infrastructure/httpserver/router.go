@@ -1,0 +1,37 @@
+package httpserver
+
+import (
+	"net/http"
+
+	_ "ogs/docs/swagger"
+	"ogs/internal/genre"
+	"ogs/internal/platform/httpx"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+)
+
+type Handlers struct {
+	Genres *genre.Handler
+}
+
+func NewRouter(h Handlers) http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID, middleware.RealIP, requestLogger, recoverer)
+
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		httpx.JSON(w, http.StatusNotFound, httpx.ErrorResponse{Error: "route not found"})
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		httpx.JSON(w, http.StatusMethodNotAllowed, httpx.ErrorResponse{Error: "method not allowed"})
+	})
+
+	r.Get("/swagger", http.RedirectHandler("/swagger/index.html", http.StatusMovedPermanently).ServeHTTP)
+	r.Get("/swagger/*", httpSwagger.Handler())
+
+	r.Route("/api", func(r chi.Router) {
+		r.Mount("/genres", h.Genres.Routes())
+	})
+	return r
+}
