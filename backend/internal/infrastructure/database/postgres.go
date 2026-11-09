@@ -1,11 +1,11 @@
 package database
 
 import (
-	"errors"
+	"context"
 	"fmt"
 	"net"
 	"net/url"
-	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"gorm.io/driver/postgres"
@@ -22,21 +22,6 @@ type Config struct {
 	SSLMode  string
 }
 
-func ConfigFromEnv() (Config, error) {
-	cfg := Config{
-		Host:     getEnv("DB_HOST", "localhost"),
-		Port:     getEnv("DB_PORT", "5432"),
-		User:     getEnv("DB_USER", "postgres"),
-		Password: os.Getenv("DB_PASSWORD"),
-		Name:     getEnv("DB_NAME", "ogs"),
-		SSLMode:  getEnv("DB_SSLMODE", "disable"),
-	}
-	if cfg.Password == "" {
-		return cfg, errors.New("DB_PASSWORD is not set (put it in backend/.env, see .env.example)")
-	}
-	return cfg, nil
-}
-
 func (c Config) DSN(dbName string) string {
 	u := url.URL{
 		Scheme:   "postgres",
@@ -50,12 +35,21 @@ func (c Config) DSN(dbName string) string {
 
 func Open(cfg Config) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(cfg.DSN(cfg.Name)), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Warn),
+		Logger:         slowQueryLogger{logger.Default.LogMode(logger.Warn)},
+		TranslateError: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("connect to database %q on %s:%s as %q: %w", cfg.Name, cfg.Host, cfg.Port, cfg.User, err)
 	}
 	return db, nil
+}
+
+type slowQueryLogger struct {
+	logger.Interface
+}
+
+func (l slowQueryLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), _ error) {
+	l.Interface.Trace(ctx, begin, fc, nil)
 }
 
 func EnsureDatabase(cfg Config) (created bool, err error) {
@@ -81,11 +75,4 @@ func EnsureDatabase(cfg Config) (created bool, err error) {
 		return false, fmt.Errorf("create database %q: %w", cfg.Name, err)
 	}
 	return true, nil
-}
-
-func getEnv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }

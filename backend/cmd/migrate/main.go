@@ -1,14 +1,12 @@
 package main
 
 import (
-	"errors"
 	"flag"
-	"io/fs"
 	"log"
 
-	"ogs/internal/database"
+	"ogs/internal/infrastructure/config"
+	"ogs/internal/infrastructure/database"
 
-	"github.com/joho/godotenv"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -17,28 +15,22 @@ func main() {
 	verbose := flag.Bool("v", false, "print every SQL statement")
 	flag.Parse()
 
-	if err := godotenv.Load(); errors.Is(err, fs.ErrNotExist) {
-		log.Print("no .env in the current folder; run this from the backend folder")
-	} else if err != nil {
-		log.Fatalf("read .env: %v", err)
-	}
-
-	cfg, err := database.ConfigFromEnv()
+	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	created, err := database.EnsureDatabase(cfg)
+	created, err := database.EnsureDatabase(cfg.Database)
 	if err != nil {
 		log.Fatal(err)
 	}
 	if created {
-		log.Printf("created database %q", cfg.Name)
+		log.Printf("created database %q", cfg.Database.Name)
 	} else {
-		log.Printf("database %q already exists", cfg.Name)
+		log.Printf("database %q already exists", cfg.Database.Name)
 	}
 
-	db, err := database.Open(cfg)
+	db, err := database.Open(cfg.Database)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -53,5 +45,5 @@ func main() {
 	if err != nil {
 		log.Fatalf("list tables: %v", err)
 	}
-	log.Printf("tables are up to date (%d tables in %q)", len(tables), cfg.Name)
+	log.Printf("tables are up to date (%d tables in %q)", len(tables), cfg.Database.Name)
 }
