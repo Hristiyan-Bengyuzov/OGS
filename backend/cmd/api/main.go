@@ -13,6 +13,8 @@ import (
 	"ogs/internal/infrastructure/database"
 	"ogs/internal/infrastructure/httpserver"
 	"ogs/internal/infrastructure/logger"
+	"ogs/internal/publisher"
+	publisherrepo "ogs/internal/publisher/repository"
 )
 
 // @title        Online Game Store API
@@ -44,7 +46,8 @@ func run() error {
 	defer sqlDB.Close()
 
 	router := httpserver.NewRouter(httpserver.Handlers{
-		Genres: genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
+		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
+		Publishers: publisher.NewHandler(publisher.NewService(publisherrepo.NewPostgres(db))),
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

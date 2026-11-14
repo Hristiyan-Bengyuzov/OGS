@@ -6,6 +6,7 @@ import (
 	_ "ogs/docs/swagger"
 	"ogs/internal/genre"
 	"ogs/internal/platform/httpx"
+	"ogs/internal/publisher"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -13,7 +14,8 @@ import (
 )
 
 type Handlers struct {
-	Genres *genre.Handler
+	Genres     *genre.Handler
+	Publishers *publisher.Handler
 }
 
 func NewRouter(h Handlers) http.Handler {
@@ -32,6 +34,7 @@ func NewRouter(h Handlers) http.Handler {
 
 	r.Route("/api", func(r chi.Router) {
 		r.Mount("/genres", h.Genres.Routes())
+		r.Mount("/publishers", h.Publishers.Routes())
 	})
 	return r
 }
