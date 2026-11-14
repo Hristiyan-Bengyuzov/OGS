@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log"
 
 	"ogs/internal/infrastructure/config"
 	"ogs/internal/infrastructure/database"
+	"ogs/internal/infrastructure/objectstore"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -46,4 +48,17 @@ func main() {
 		log.Fatalf("list tables: %v", err)
 	}
 	log.Printf("tables are up to date (%d tables in %q)", len(tables), cfg.Database.Name)
+
+	client, err := objectstore.Open(cfg.Storage)
+	if err != nil {
+		log.Fatal(err)
+	}
+	buckets, err := objectstore.EnsureBuckets(context.Background(), client, cfg.Storage)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, name := range buckets {
+		log.Printf("created bucket %q", name)
+	}
+	log.Printf("buckets are ready (%q public, %q private)", cfg.Storage.PublicBucket, cfg.Storage.PrivateBucket)
 }

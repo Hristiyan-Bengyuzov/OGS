@@ -13,6 +13,7 @@ import (
 	"ogs/internal/infrastructure/database"
 	"ogs/internal/infrastructure/httpserver"
 	"ogs/internal/infrastructure/logger"
+	"ogs/internal/infrastructure/objectstore"
 	"ogs/internal/publisher"
 	publisherrepo "ogs/internal/publisher/repository"
 )
@@ -45,13 +46,21 @@ func run() error {
 	}
 	defer sqlDB.Close()
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	minioClient, err := objectstore.Open(cfg.Storage)
+	if err != nil {
+		return err
+	}
+	if err := objectstore.CheckBuckets(ctx, minioClient, cfg.Storage); err != nil {
+		return err
+	}
+
 	router := httpserver.NewRouter(httpserver.Handlers{
 		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
 		Publishers: publisher.NewHandler(publisher.NewService(publisherrepo.NewPostgres(db))),
 	})
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	slog.Info("api listening", "addr", cfg.HTTP.Addr, "swagger", "/swagger/index.html")
 	return httpserver.Serve(ctx, cfg.HTTP.Addr, router)
