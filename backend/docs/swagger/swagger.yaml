@@ -9,6 +9,26 @@ definitions:
     required:
     - name
     type: object
+  CreatePublisherRequest:
+    properties:
+      description:
+        example: Developer of Half-Life and Portal
+        type: string
+      logoUrl:
+        example: https://example.com/valve.png
+        maxLength: 255
+        type: string
+      name:
+        example: Valve
+        maxLength: 150
+        type: string
+      website:
+        example: https://www.valvesoftware.com
+        maxLength: 255
+        type: string
+    required:
+    - name
+    type: object
   ErrorResponse:
     properties:
       error:
@@ -50,11 +70,71 @@ definitions:
         example: "2026-11-08T12:00:00Z"
         type: string
     type: object
+  PublisherListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/PublisherResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  PublisherResponse:
+    properties:
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      description:
+        example: Developer of Half-Life and Portal
+        type: string
+      id:
+        example: 1
+        type: integer
+      logoUrl:
+        example: https://example.com/valve.png
+        type: string
+      name:
+        example: Valve
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      website:
+        example: https://www.valvesoftware.com
+        type: string
+    type: object
   UpdateGenreRequest:
     properties:
       name:
         example: Role-playing
         maxLength: 100
+        type: string
+    required:
+    - name
+    type: object
+  UpdatePublisherRequest:
+    properties:
+      description:
+        example: Developer of Half-Life and Portal
+        type: string
+      logoUrl:
+        example: https://example.com/valve.png
+        maxLength: 255
+        type: string
+      name:
+        example: Valve Corporation
+        maxLength: 150
+        type: string
+      website:
+        example: https://www.valvesoftware.com
+        maxLength: 255
         type: string
     required:
     - name
@@ -238,4 +318,177 @@ paths:
       summary: Update a genre
       tags:
       - genres
+  /publishers:
+    get:
+      description: Returns a page of publishers. Sorted by name by default.
+      parameters:
+      - default: 20
+        description: Number of publishers to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of publishers to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: name
+        description: Field to order by
+        enum:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PublisherListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List publishers
+      tags:
+      - publishers
+    post:
+      consumes:
+      - application/json
+      description: Administrators only. Publisher names are unique.
+      parameters:
+      - description: Publisher to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreatePublisherRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/PublisherResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: A publisher with this name already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a publisher
+      tags:
+      - publishers
+  /publishers/{publisherId}:
+    delete:
+      description: Administrators only. A publisher that still has games cannot be
+        deleted.
+      parameters:
+      - description: Publisher ID
+        in: path
+        name: publisherId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: The publisher still has games
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a publisher
+      tags:
+      - publishers
+    get:
+      parameters:
+      - description: Publisher ID
+        in: path
+        name: publisherId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PublisherResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a publisher
+      tags:
+      - publishers
+    put:
+      consumes:
+      - application/json
+      description: Administrators only. Replaces all fields of the publisher.
+      parameters:
+      - description: Publisher ID
+        in: path
+        name: publisherId
+        required: true
+        type: integer
+      - description: New publisher data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdatePublisherRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PublisherResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: A publisher with this name already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Update a publisher
+      tags:
+      - publishers
 swagger: "2.0"
