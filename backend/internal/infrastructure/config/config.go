@@ -20,6 +20,7 @@ type Config struct {
 	Database database.Config
 	Storage  objectstore.Config
 	JWT      JWT
+	Admin    Admin
 	LogLevel slog.Level
 }
 
@@ -30,6 +31,13 @@ type HTTP struct {
 type JWT struct {
 	Secret string
 	TTL    time.Duration
+}
+
+type Admin struct {
+	Email     string
+	Password  string
+	FirstName string
+	LastName  string
 }
 
 func Load() (Config, error) {
@@ -76,6 +84,13 @@ func Load() (Config, error) {
 	}
 	cfg.JWT.TTL = ttl
 
+	cfg.Admin = Admin{
+		Email:     os.Getenv("ADMIN_EMAIL"),
+		Password:  os.Getenv("ADMIN_PASSWORD"),
+		FirstName: getEnv("ADMIN_FIRST_NAME", "OGS"),
+		LastName:  getEnv("ADMIN_LAST_NAME", "Administrator"),
+	}
+
 	if err := cfg.LogLevel.UnmarshalText([]byte(getEnv("LOG_LEVEL", "info"))); err != nil {
 		return Config{}, fmt.Errorf("LOG_LEVEL: %w", err)
 	}
@@ -84,6 +99,9 @@ func Load() (Config, error) {
 	}
 	if cfg.Storage.AccessKey == "" || cfg.Storage.SecretKey == "" {
 		return Config{}, errors.New("MINIO_ACCESS_KEY and MINIO_SECRET_KEY are not set (put them in backend/.env, see .env.example)")
+	}
+	if (cfg.Admin.Email == "") != (cfg.Admin.Password == "") {
+		return Config{}, errors.New("set both ADMIN_EMAIL and ADMIN_PASSWORD to seed the first administrator, or neither")
 	}
 	if len(cfg.JWT.Secret) < 32 {
 		return Config{}, errors.New("JWT_SECRET must be at least 32 characters (put it in backend/.env, see .env.example)")
