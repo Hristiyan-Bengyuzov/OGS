@@ -4,7 +4,9 @@ import (
 	"net/http"
 
 	"ogs/internal/genre/dto"
+	"ogs/internal/platform/auth"
 	"ogs/internal/platform/httpx"
+	"ogs/internal/user"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -20,10 +22,13 @@ func NewHandler(service *Service) *Handler {
 func (h *Handler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Get("/", h.list)
-	r.Post("/", h.create)
 	r.Get("/{genreId}", h.getByID)
-	r.Put("/{genreId}", h.update)
-	r.Delete("/{genreId}", h.delete)
+	r.Group(func(r chi.Router) {
+		r.Use(auth.RequireRole(string(user.RoleAdministrator)))
+		r.Post("/", h.create)
+		r.Put("/{genreId}", h.update)
+		r.Delete("/{genreId}", h.delete)
+	})
 	return r
 }
 
@@ -82,9 +87,12 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 // @Tags         genres
 // @Accept       json
 // @Produce      json
+// @Security     BearerAuth
 // @Param        body  body      dto.CreateGenreRequest  true  "Genre to create"
 // @Success      201   {object}  dto.GenreResponse
 // @Failure      400   {object}  httpx.ErrorResponse
+// @Failure      401   {object}  httpx.ErrorResponse
+// @Failure      403   {object}  httpx.ErrorResponse
 // @Failure      409   {object}  httpx.ErrorResponse  "A genre with this name already exists"
 // @Router       /genres [post]
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
@@ -107,10 +115,13 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 // @Tags         genres
 // @Accept       json
 // @Produce      json
+// @Security     BearerAuth
 // @Param        genreId  path      int                     true  "Genre ID"
 // @Param        body     body      dto.UpdateGenreRequest  true  "New genre data"
 // @Success      200      {object}  dto.GenreResponse
 // @Failure      400      {object}  httpx.ErrorResponse
+// @Failure      401      {object}  httpx.ErrorResponse
+// @Failure      403      {object}  httpx.ErrorResponse
 // @Failure      404      {object}  httpx.ErrorResponse
 // @Failure      409      {object}  httpx.ErrorResponse  "A genre with this name already exists"
 // @Router       /genres/{genreId} [put]
@@ -138,9 +149,12 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 // @Summary      Delete a genre
 // @Description  Administrators only. A genre that is still assigned to games cannot be deleted.
 // @Tags         genres
+// @Security     BearerAuth
 // @Param        genreId  path  int  true  "Genre ID"
 // @Success      204
 // @Failure      400      {object}  httpx.ErrorResponse
+// @Failure      401      {object}  httpx.ErrorResponse
+// @Failure      403      {object}  httpx.ErrorResponse
 // @Failure      404      {object}  httpx.ErrorResponse
 // @Failure      409      {object}  httpx.ErrorResponse  "The genre is assigned to games"
 // @Router       /genres/{genreId} [delete]

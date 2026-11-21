@@ -3,8 +3,10 @@ package publisher
 import (
 	"net/http"
 
+	"ogs/internal/platform/auth"
 	"ogs/internal/platform/httpx"
 	"ogs/internal/publisher/dto"
+	"ogs/internal/user"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -20,10 +22,13 @@ func NewHandler(service *Service) *Handler {
 func (h *Handler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Get("/", h.list)
-	r.Post("/", h.create)
 	r.Get("/{publisherId}", h.getByID)
-	r.Put("/{publisherId}", h.update)
-	r.Delete("/{publisherId}", h.delete)
+	r.Group(func(r chi.Router) {
+		r.Use(auth.RequireRole(string(user.RoleAdministrator)))
+		r.Post("/", h.create)
+		r.Put("/{publisherId}", h.update)
+		r.Delete("/{publisherId}", h.delete)
+	})
 	return r
 }
 
@@ -82,9 +87,12 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 // @Tags         publishers
 // @Accept       json
 // @Produce      json
+// @Security     BearerAuth
 // @Param        body  body      dto.CreatePublisherRequest  true  "Publisher to create"
 // @Success      201   {object}  dto.PublisherResponse
 // @Failure      400   {object}  httpx.ErrorResponse
+// @Failure      401   {object}  httpx.ErrorResponse
+// @Failure      403   {object}  httpx.ErrorResponse
 // @Failure      409   {object}  httpx.ErrorResponse  "A publisher with this name already exists"
 // @Router       /publishers [post]
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
@@ -107,10 +115,13 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 // @Tags         publishers
 // @Accept       json
 // @Produce      json
+// @Security     BearerAuth
 // @Param        publisherId  path      int                         true  "Publisher ID"
 // @Param        body         body      dto.UpdatePublisherRequest  true  "New publisher data"
 // @Success      200          {object}  dto.PublisherResponse
 // @Failure      400          {object}  httpx.ErrorResponse
+// @Failure      401          {object}  httpx.ErrorResponse
+// @Failure      403          {object}  httpx.ErrorResponse
 // @Failure      404          {object}  httpx.ErrorResponse
 // @Failure      409          {object}  httpx.ErrorResponse  "A publisher with this name already exists"
 // @Router       /publishers/{publisherId} [put]
@@ -138,9 +149,12 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 // @Summary      Delete a publisher
 // @Description  Administrators only. A publisher that still has games cannot be deleted.
 // @Tags         publishers
+// @Security     BearerAuth
 // @Param        publisherId  path  int  true  "Publisher ID"
 // @Success      204
 // @Failure      400          {object}  httpx.ErrorResponse
+// @Failure      401          {object}  httpx.ErrorResponse
+// @Failure      403          {object}  httpx.ErrorResponse
 // @Failure      404          {object}  httpx.ErrorResponse
 // @Failure      409          {object}  httpx.ErrorResponse  "The publisher still has games"
 // @Router       /publishers/{publisherId} [delete]

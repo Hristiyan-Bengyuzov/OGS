@@ -38,12 +38,20 @@ func NewGormRepository[T any](db *gorm.DB, cfg GormConfig) *GormRepository[T] {
 }
 
 func (r *GormRepository[T]) List(ctx context.Context, opts ListOptions) (Page[T], error) {
+	return r.ListFiltered(ctx, opts)
+}
+
+func (r *GormRepository[T]) ListFiltered(ctx context.Context, opts ListOptions, filters ...func(*gorm.DB) *gorm.DB) (Page[T], error) {
 	column, err := r.sortColumn(opts.OrderBy)
 	if err != nil {
 		return Page[T]{}, err
 	}
 
 	tx := r.db.WithContext(ctx)
+	for _, filter := range filters {
+		tx = filter(tx)
+	}
+	tx = tx.Session(&gorm.Session{})
 
 	var total int64
 	if err := tx.Model(new(T)).Count(&total).Error; err != nil {

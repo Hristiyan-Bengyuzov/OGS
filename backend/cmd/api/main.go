@@ -14,14 +14,22 @@ import (
 	"ogs/internal/infrastructure/httpserver"
 	"ogs/internal/infrastructure/logger"
 	"ogs/internal/infrastructure/objectstore"
+	"ogs/internal/platform/auth"
 	"ogs/internal/publisher"
 	publisherrepo "ogs/internal/publisher/repository"
+	"ogs/internal/user"
+	userrepo "ogs/internal/user/repository"
 )
 
 // @title        Online Game Store API
 // @version      1.0
 // @description  REST API of the Online Game Store (OGS).
 // @BasePath     /api
+//
+// @securityDefinitions.apikey  BearerAuth
+// @in                          header
+// @name                        Authorization
+// @description                 Enter "Bearer " followed by the token from POST /login.
 func main() {
 	if err := run(); err != nil {
 		slog.Error("api stopped", "error", err)
@@ -57,9 +65,16 @@ func run() error {
 		return err
 	}
 
-	router := httpserver.NewRouter(httpserver.Handlers{
+	tokens, err := auth.NewTokens(cfg.JWT.Secret, cfg.JWT.TTL)
+	if err != nil {
+		return err
+	}
+	users := user.NewService(userrepo.NewPostgres(db), tokens)
+
+	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
 		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
 		Publishers: publisher.NewHandler(publisher.NewService(publisherrepo.NewPostgres(db))),
+		Users:      user.NewHandler(users),
 	})
 
 	slog.Info("api listening", "addr", cfg.HTTP.Addr, "swagger", "/swagger/index.html")

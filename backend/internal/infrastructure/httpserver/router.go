@@ -7,6 +7,7 @@ import (
 	"ogs/internal/genre"
 	"ogs/internal/platform/httpx"
 	"ogs/internal/publisher"
+	"ogs/internal/user"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -16,9 +17,10 @@ import (
 type Handlers struct {
 	Genres     *genre.Handler
 	Publishers *publisher.Handler
+	Users      *user.Handler
 }
 
-func NewRouter(h Handlers) http.Handler {
+func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.RealIP, requestLogger, recoverer)
 
@@ -33,6 +35,9 @@ func NewRouter(h Handlers) http.Handler {
 	r.Get("/swagger/*", httpSwagger.Handler())
 
 	r.Route("/api", func(r chi.Router) {
+		r.Use(authenticate)
+		h.Users.AuthRoutes(r)
+		r.Mount("/users", h.Users.Routes())
 		r.Mount("/genres", h.Genres.Routes())
 		r.Mount("/publishers", h.Publishers.Routes())
 	})

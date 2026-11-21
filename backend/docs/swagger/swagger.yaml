@@ -29,6 +29,38 @@ definitions:
     required:
     - name
     type: object
+  CreateUserRequest:
+    properties:
+      email:
+        example: john.smith@example.com
+        maxLength: 255
+        type: string
+      firstName:
+        example: John
+        maxLength: 100
+        type: string
+      lastName:
+        example: Smith
+        maxLength: 100
+        type: string
+      password:
+        example: correct-horse-battery
+        maxLength: 72
+        minLength: 8
+        type: string
+      role:
+        enum:
+        - customer
+        - administrator
+        example: administrator
+        type: string
+    required:
+    - email
+    - firstName
+    - lastName
+    - password
+    - role
+    type: object
   ErrorResponse:
     properties:
       error:
@@ -70,6 +102,34 @@ definitions:
         example: "2026-11-08T12:00:00Z"
         type: string
     type: object
+  LoginRequest:
+    properties:
+      email:
+        example: jane.doe@example.com
+        maxLength: 255
+        type: string
+      password:
+        example: correct-horse-battery
+        maxLength: 72
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  LoginResponse:
+    properties:
+      accessToken:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+      expiresAt:
+        example: "2026-11-09T12:00:00Z"
+        type: string
+      tokenType:
+        example: Bearer
+        type: string
+      user:
+        $ref: '#/definitions/UserResponse'
+    type: object
   PublisherListResponse:
     properties:
       items:
@@ -110,6 +170,31 @@ definitions:
         example: https://www.valvesoftware.com
         type: string
     type: object
+  RegisterRequest:
+    properties:
+      email:
+        example: jane.doe@example.com
+        maxLength: 255
+        type: string
+      firstName:
+        example: Jane
+        maxLength: 100
+        type: string
+      lastName:
+        example: Doe
+        maxLength: 100
+        type: string
+      password:
+        example: correct-horse-battery
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - email
+    - firstName
+    - lastName
+    - password
+    type: object
   UpdateGenreRequest:
     properties:
       name:
@@ -138,6 +223,76 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  UpdateUserRequest:
+    properties:
+      email:
+        example: jane.doe@example.com
+        maxLength: 255
+        type: string
+      firstName:
+        example: Jane
+        maxLength: 100
+        type: string
+      lastName:
+        example: Doe-Smith
+        maxLength: 100
+        type: string
+      password:
+        example: new-correct-horse-battery
+        maxLength: 72
+        minLength: 8
+        type: string
+      role:
+        enum:
+        - customer
+        - administrator
+        example: customer
+        type: string
+    required:
+    - email
+    - firstName
+    - lastName
+    type: object
+  UserListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/UserResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  UserResponse:
+    properties:
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      email:
+        example: jane.doe@example.com
+        type: string
+      firstName:
+        example: Jane
+        type: string
+      id:
+        example: 1
+        type: integer
+      lastName:
+        example: Doe
+        type: string
+      role:
+        example: customer
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
     type: object
 info:
   contact: {}
@@ -220,10 +375,20 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "409":
           description: A genre with this name already exists
           schema:
             $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Create a genre
       tags:
       - genres
@@ -244,6 +409,14 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -252,6 +425,8 @@ paths:
           description: The genre is assigned to games
           schema:
             $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Delete a genre
       tags:
       - genres
@@ -307,6 +482,14 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -315,9 +498,57 @@ paths:
           description: A genre with this name already exists
           schema:
             $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Update a genre
       tags:
       - genres
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: 'Returns a JWT to send as "Authorization: Bearer <token>" on later
+        requests.'
+      parameters:
+      - description: Credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/LoginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Invalid e-mail or password
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Log in
+      tags:
+      - auth
+  /logout:
+    post:
+      description: Invalidates the token sent with this request.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Log out
+      tags:
+      - auth
   /publishers:
     get:
       description: Returns a page of publishers. Sorted by name by default.
@@ -393,10 +624,20 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "409":
           description: A publisher with this name already exists
           schema:
             $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Create a publisher
       tags:
       - publishers
@@ -417,6 +658,14 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -425,6 +674,8 @@ paths:
           description: The publisher still has games
           schema:
             $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Delete a publisher
       tags:
       - publishers
@@ -480,6 +731,14 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -488,7 +747,297 @@ paths:
           description: A publisher with this name already exists
           schema:
             $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Update a publisher
       tags:
       - publishers
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new account with the customer role. E-mail addresses
+        are unique and stored in lower case.
+      parameters:
+      - description: New account
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/UserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: A user with this e-mail already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Register
+      tags:
+      - auth
+  /users:
+    get:
+      description: Administrators only. Returns a page of users. The text filters
+        match any part of the value, ignoring case. Sorted by e-mail by default.
+      parameters:
+      - description: Part of the e-mail address
+        in: query
+        name: email
+        type: string
+      - description: Part of the first name
+        in: query
+        name: firstName
+        type: string
+      - description: Part of the last name
+        in: query
+        name: lastName
+        type: string
+      - description: Role
+        enum:
+        - customer
+        - administrator
+        in: query
+        name: role
+        type: string
+      - default: 20
+        description: Number of users to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of users to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: email
+        description: Field to order by
+        enum:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UserListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List users
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Administrators only. Creates a user with the chosen role. E-mail
+        addresses are unique.
+      parameters:
+      - description: User to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/UserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: A user with this e-mail already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a user
+      tags:
+      - users
+  /users/{userId}:
+    delete:
+      description: Users can delete (deregister) their own account; administrators
+        can delete any account. The last administrator cannot be deleted.
+      parameters:
+      - description: User ID
+        in: path
+        name: userId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: The user is the last administrator
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a user
+      tags:
+      - users
+    get:
+      description: Users can get their own account; administrators can get any account.
+      parameters:
+      - description: User ID
+        in: path
+        name: userId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a user
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      description: Users can update their own account; administrators can update any
+        account. An empty password keeps the current one. An empty role keeps the
+        current one; only administrators can change roles. The last administrator
+        cannot lose the administrator role.
+      parameters:
+      - description: User ID
+        in: path
+        name: userId
+        required: true
+        type: integer
+      - description: New user data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/UserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: E-mail taken, or the last administrator would lose the role
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a user
+      tags:
+      - users
+securityDefinitions:
+  BearerAuth:
+    description: Enter "Bearer " followed by the token from POST /login.
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"
