@@ -6,6 +6,8 @@ const (
 	KindInvalid Kind = iota + 1
 	KindNotFound
 	KindConflict
+	KindUnauthorized
+	KindForbidden
 )
 
 type Error struct {
@@ -32,4 +34,12 @@ func NotFound(message string) *Error {
 
 func Conflict(message string) *Error {
 	return &Error{Kind: KindConflict, Message: message}
+}
+
+func Unauthorized(message string) *Error {
+	return &Error{Kind: KindUnauthorized, Message: message}
+}
+
+func Forbidden(message string) *Error {
+	return &Error{Kind: KindForbidden, Message: message}
 }
