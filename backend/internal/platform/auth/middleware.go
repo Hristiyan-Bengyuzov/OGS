@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -30,6 +31,8 @@ type Users interface {
 
 type contextKey struct{}
 
+type invalidTokenKey struct{}
+
 func WithIdentity(ctx context.Context, id Identity) context.Context {
 	return context.WithValue(ctx, contextKey{}, id)
 }
@@ -47,23 +50,15 @@ func Authenticate(tokens *Tokens, users Users) func(http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			scheme, value, ok := strings.Cut(header, " ")
-			value = strings.TrimSpace(value)
-			if !ok || !strings.EqualFold(scheme, "Bearer") || value == "" {
-				unauthorized(w, r, ErrInvalidToken)
+			id, err := identify(r.Context(), tokens, users, header)
+			if errors.Is(err, ErrInvalidToken) {
+				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), invalidTokenKey{}, true)))
 				return
 			}
-			claims, err := tokens.Parse(value)
 			if err != nil {
-				unauthorized(w, r, err)
+				httpx.Error(w, r, err)
 				return
 			}
-			role, err := users.Role(r.Context(), claims.UserID)
-			if err != nil {
-				unauthorized(w, r, err)
-				return
-			}
-			id := Identity{UserID: claims.UserID, Role: role, TokenID: claims.TokenID, ExpiresAt: claims.ExpiresAt}
 			next.ServeHTTP(w, r.WithContext(WithIdentity(r.Context(), id)))
 		})
 	}
@@ -72,7 +67,7 @@ func Authenticate(tokens *Tokens, users Users) func(http.Handler) http.Handler {
 func RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := FromContext(r.Context()); !ok {
-			unauthorized(w, r, ErrUnauthenticated)
+			unauthenticated(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -84,7 +79,7 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id, ok := FromContext(r.Context())
 			if !ok {
-				unauthorized(w, r, ErrUnauthenticated)
+				unauthenticated(w, r)
 				return
 			}
 			if !slices.Contains(roles, id.Role) {
@@ -96,7 +91,28 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 	}
 }
 
-func unauthorized(w http.ResponseWriter, r *http.Request, err error) {
+func identify(ctx context.Context, tokens *Tokens, users Users, header string) (Identity, error) {
+	scheme, value, ok := strings.Cut(header, " ")
+	value = strings.TrimSpace(value)
+	if !ok || !strings.EqualFold(scheme, "Bearer") || value == "" {
+		return Identity{}, ErrInvalidToken
+	}
+	claims, err := tokens.Parse(value)
+	if err != nil {
+		return Identity{}, err
+	}
+	role, err := users.Role(ctx, claims.UserID)
+	if err != nil {
+		return Identity{}, err
+	}
+	return Identity{UserID: claims.UserID, Role: role, TokenID: claims.TokenID, ExpiresAt: claims.ExpiresAt}, nil
+}
+
+func unauthenticated(w http.ResponseWriter, r *http.Request) {
+	err := ErrUnauthenticated
+	if invalid, _ := r.Context().Value(invalidTokenKey{}).(bool); invalid {
+		err = ErrInvalidToken
+	}
 	w.Header().Set("WWW-Authenticate", `Bearer realm="ogs"`)
 	httpx.Error(w, r, err)
 }
