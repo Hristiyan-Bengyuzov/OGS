@@ -29,8 +29,8 @@ type UpdateUserRequest struct {
 } // @name UpdateUserRequest
 
 type UserFilter struct {
-	Email     string `json:"email" validate:"max=255"`
-	FirstName string `json:"firstName" validate:"max=100"`
-	LastName  string `json:"lastName" validate:"max=100"`
-	Role      string `json:"role" validate:"omitempty,oneof=customer administrator"`
+	Email     string `query:"email" validate:"max=255"`
+	FirstName string `query:"firstName" validate:"max=100"`
+	LastName  string `query:"lastName" validate:"max=100"`
+	Role      string `query:"role" validate:"omitempty,oneof=customer administrator"`
 }

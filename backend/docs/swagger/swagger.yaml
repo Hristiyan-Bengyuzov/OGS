@@ -1,5 +1,47 @@
 basePath: /api
 definitions:
+  CreateGameRequest:
+    properties:
+      ageRating:
+        example: PEGI 12
+        maxLength: 10
+        type: string
+      currency:
+        example: USD
+        type: string
+      description:
+        example: A first-person puzzle game built around a portal gun.
+        type: string
+      genreIds:
+        example:
+        - 1
+        - 2
+        items:
+          type: integer
+        maxItems: 20
+        type: array
+        uniqueItems: true
+      price:
+        example: 1999
+        minimum: 0
+        type: integer
+      publisherId:
+        example: 1
+        type: integer
+      releaseDate:
+        example: "2011-04-19"
+        format: date
+        type: string
+      title:
+        example: Portal 2
+        maxLength: 200
+        type: string
+    required:
+    - price
+    - publisherId
+    - releaseDate
+    - title
+    type: object
   CreateGenreRequest:
     properties:
       name:
@@ -70,6 +112,77 @@ definitions:
         additionalProperties:
           type: string
         type: object
+    type: object
+  GameGenre:
+    properties:
+      id:
+        example: 2
+        type: integer
+      name:
+        example: Puzzle
+        type: string
+    type: object
+  GameListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/GameResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  GamePublisher:
+    properties:
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Valve
+        type: string
+    type: object
+  GameResponse:
+    properties:
+      ageRating:
+        example: PEGI 12
+        type: string
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      currency:
+        example: USD
+        type: string
+      description:
+        example: A first-person puzzle game built around a portal gun.
+        type: string
+      genres:
+        items:
+          $ref: '#/definitions/GameGenre'
+        type: array
+      id:
+        example: 1
+        type: integer
+      price:
+        example: 1999
+        type: integer
+      publisher:
+        $ref: '#/definitions/GamePublisher'
+      releaseDate:
+        example: "2011-04-19"
+        format: date
+        type: string
+      title:
+        example: Portal 2
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
     type: object
   GenreListResponse:
     properties:
@@ -195,6 +308,48 @@ definitions:
     - lastName
     - password
     type: object
+  UpdateGameRequest:
+    properties:
+      ageRating:
+        example: PEGI 12
+        maxLength: 10
+        type: string
+      currency:
+        example: USD
+        type: string
+      description:
+        example: A first-person puzzle game built around a portal gun.
+        type: string
+      genreIds:
+        example:
+        - 1
+        - 2
+        items:
+          type: integer
+        maxItems: 20
+        type: array
+        uniqueItems: true
+      price:
+        example: 1999
+        minimum: 0
+        type: integer
+      publisherId:
+        example: 1
+        type: integer
+      releaseDate:
+        example: "2011-04-19"
+        format: date
+        type: string
+      title:
+        example: Portal 2
+        maxLength: 200
+        type: string
+    required:
+    - price
+    - publisherId
+    - releaseDate
+    - title
+    type: object
   UpdateGenreRequest:
     properties:
       name:
@@ -300,6 +455,227 @@ info:
   title: Online Game Store API
   version: "1.0"
 paths:
+  /games:
+    get:
+      description: Returns a page of games with their publisher and genres. The search
+        matches any part of the title, ignoring case. Prices are in cents. Sorted
+        by title by default.
+      parameters:
+      - description: Part of the title
+        in: query
+        name: search
+        type: string
+      - description: Only games of this publisher
+        in: query
+        minimum: 1
+        name: publisherId
+        type: integer
+      - description: Only games that have this genre
+        in: query
+        minimum: 1
+        name: genreId
+        type: integer
+      - description: Lowest price in cents
+        in: query
+        minimum: 0
+        name: minPrice
+        type: integer
+      - description: Highest price in cents
+        in: query
+        minimum: 0
+        name: maxPrice
+        type: integer
+      - default: 20
+        description: Number of games to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of games to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: title
+        description: Field to order by
+        enum:
+        - id
+        - title
+        - price
+        - releaseDate
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GameListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List games
+      tags:
+      - games
+    post:
+      consumes:
+      - application/json
+      description: Administrators only. The price is in cents. The currency defaults
+        to USD. The publisher and every genre must exist.
+      parameters:
+      - description: Game to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateGameRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GameResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a game
+      tags:
+      - games
+  /games/{gameId}:
+    delete:
+      description: Administrators only. The game is removed from the catalog; orders
+        and libraries that contain it are kept.
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a game
+      tags:
+      - games
+    get:
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GameResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a game
+      tags:
+      - games
+    put:
+      consumes:
+      - application/json
+      description: Administrators only. Replaces all fields of the game, including
+        its genres.
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      - description: New game data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateGameRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GameResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a game
+      tags:
+      - games
   /genres:
     get:
       description: Returns a page of genres. Sorted by name by default.
@@ -752,6 +1128,71 @@ paths:
       summary: Update a publisher
       tags:
       - publishers
+  /publishers/{publisherId}/games:
+    get:
+      description: Returns a page of the publisher's games with their publisher and
+        genres. Sorted by title by default.
+      parameters:
+      - description: Publisher ID
+        in: path
+        name: publisherId
+        required: true
+        type: integer
+      - default: 20
+        description: Number of games to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of games to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: title
+        description: Field to order by
+        enum:
+        - id
+        - title
+        - price
+        - releaseDate
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GameListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Publisher not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List the games of a publisher
+      tags:
+      - games
   /register:
     post:
       consumes:

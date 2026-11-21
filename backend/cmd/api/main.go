@@ -7,6 +7,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"ogs/internal/game"
+	gamerepo "ogs/internal/game/repository"
 	"ogs/internal/genre"
 	genrerepo "ogs/internal/genre/repository"
 	"ogs/internal/infrastructure/config"
@@ -71,9 +73,11 @@ func run() error {
 	}
 	users := user.NewService(userrepo.NewPostgres(db), tokens)
 
+	publishers := publisherrepo.NewPostgres(db)
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
 		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
-		Publishers: publisher.NewHandler(publisher.NewService(publisherrepo.NewPostgres(db))),
+		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
+		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers)),
 		Users:      user.NewHandler(users),
 	})
 
