@@ -2,11 +2,9 @@ package user
 
 import (
 	"net/http"
-	"strings"
 
 	"ogs/internal/platform/auth"
 	"ogs/internal/platform/httpx"
-	"ogs/internal/platform/validation"
 	"ogs/internal/user/dto"
 
 	"github.com/go-chi/chi/v5"
@@ -129,14 +127,8 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	q := r.URL.Query()
-	filter := dto.UserFilter{
-		Email:     strings.TrimSpace(q.Get("email")),
-		FirstName: strings.TrimSpace(q.Get("firstName")),
-		LastName:  strings.TrimSpace(q.Get("lastName")),
-		Role:      strings.TrimSpace(q.Get("role")),
-	}
-	if err := validation.Struct(&filter); err != nil {
+	var filter dto.UserFilter
+	if err := httpx.DecodeQuery(r, &filter); err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
