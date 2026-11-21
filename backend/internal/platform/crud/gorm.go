@@ -10,6 +10,7 @@ import (
 
 	"ogs/internal/platform/apperr"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -111,7 +112,7 @@ func (r *GormRepository[T]) Update(ctx context.Context, entity *T) error {
 
 func (r *GormRepository[T]) Delete(ctx context.Context, id uint) error {
 	res := r.db.WithContext(ctx).Delete(new(T), id)
-	if errors.Is(res.Error, gorm.ErrForeignKeyViolated) && r.cfg.InUse != nil {
+	if isForeignKeyViolation(res.Error) && r.cfg.InUse != nil {
 		return r.cfg.InUse
 	}
 	if res.Error != nil {
@@ -143,4 +144,12 @@ func (r *GormRepository[T]) translate(err error, op string) error {
 		return r.cfg.Duplicate
 	}
 	return fmt.Errorf("%s: %w", op, err)
+}
+
+func isForeignKeyViolation(err error) bool {
+	if errors.Is(err, gorm.ErrForeignKeyViolated) {
+		return true
+	}
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23001"
 }
