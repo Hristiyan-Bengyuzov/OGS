@@ -13,6 +13,8 @@ import (
 
 var validate = newValidator()
 
+var layoutNames = strings.NewReplacer("2006", "YYYY", "01", "MM", "02", "DD", "15", "hh", "04", "mm", "05", "ss")
+
 func newValidator() *validator.Validate {
 	v := validator.New(validator.WithRequiredStructEnabled())
 	v.RegisterTagNameFunc(func(f reflect.StructField) string {
@@ -47,15 +49,25 @@ func message(fe validator.FieldError) string {
 	case "required":
 		return "is required"
 	case "max":
-		if fe.Kind() == reflect.String {
+		switch fe.Kind() {
+		case reflect.String:
 			return fmt.Sprintf("must be at most %s characters", fe.Param())
+		case reflect.Slice, reflect.Array, reflect.Map:
+			return fmt.Sprintf("must contain at most %s items", fe.Param())
 		}
 		return "must be at most " + fe.Param()
 	case "min":
-		if fe.Kind() == reflect.String {
+		switch fe.Kind() {
+		case reflect.String:
 			return fmt.Sprintf("must be at least %s characters", fe.Param())
+		case reflect.Slice, reflect.Array, reflect.Map:
+			return fmt.Sprintf("must contain at least %s items", fe.Param())
 		}
 		return "must be at least " + fe.Param()
+	case "datetime":
+		return "must be in the format " + layoutNames.Replace(fe.Param())
+	case "unique":
+		return "must not contain duplicates"
 	case "url":
 		return "must be a valid URL"
 	case "email":
