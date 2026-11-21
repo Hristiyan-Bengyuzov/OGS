@@ -8,6 +8,7 @@ import (
 
 	"ogs/internal/platform/auth"
 	"ogs/internal/platform/crud"
+	"ogs/internal/platform/validation"
 	"ogs/internal/user/dto"
 )
 
@@ -81,6 +82,21 @@ func (s *Service) GetByID(ctx context.Context, actor auth.Identity, id uint) (*U
 
 func (s *Service) Create(ctx context.Context, req dto.CreateUserRequest) (*User, error) {
 	return s.create(ctx, req.Email, req.Password, req.FirstName, req.LastName, Role(req.Role))
+}
+
+func (s *Service) SeedAdministrator(ctx context.Context, req dto.CreateUserRequest) (*User, error) {
+	req.Role = string(RoleAdministrator)
+	if err := validation.Struct(&req); err != nil {
+		return nil, err
+	}
+	n, err := s.repo.CountByRole(ctx, RoleAdministrator)
+	if err != nil {
+		return nil, err
+	}
+	if n > 0 {
+		return nil, nil
+	}
+	return s.Create(ctx, req)
 }
 
 func (s *Service) Update(ctx context.Context, actor auth.Identity, id uint, req dto.UpdateUserRequest) (*User, error) {
