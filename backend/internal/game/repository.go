@@ -1,0 +1,22 @@
+package game
+
+import (
+	"context"
+
+	"ogs/internal/genre"
+	"ogs/internal/platform/crud"
+)
+
+type Filter struct {
+	Search      string
+	PublisherID *uint
+	GenreID     *uint
+	MinPrice    *int64
+	MaxPrice    *int64
+}
+
+type Repository interface {
+	crud.Repository[Game]
+	ListFiltered(ctx context.Context, filter Filter, opts crud.ListOptions) (crud.Page[Game], error)
+	FindGenres(ctx context.Context, ids []uint) ([]genre.Genre, error)
+}
