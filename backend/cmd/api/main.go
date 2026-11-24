@@ -74,10 +74,12 @@ func run() error {
 	users := user.NewService(userrepo.NewPostgres(db), tokens)
 
 	publishers := publisherrepo.NewPostgres(db)
+	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
+	privateFiles := objectstore.NewPrivateBucket(minioClient, cfg.Storage)
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
 		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
-		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers)),
+		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers, publicFiles, privateFiles)),
 		Users:      user.NewHandler(users),
 	})
 
