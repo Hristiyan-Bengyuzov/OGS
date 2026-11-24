@@ -1,11 +1,13 @@
 package game
 
 import (
+	"context"
 	"net/http"
 
 	"ogs/internal/game/dto"
 	"ogs/internal/platform/auth"
 	"ogs/internal/platform/httpx"
+	"ogs/internal/storage"
 	"ogs/internal/user"
 
 	"github.com/go-chi/chi/v5"
@@ -28,6 +30,8 @@ func (h *Handler) Routes() chi.Router {
 		r.Post("/", h.create)
 		r.Put("/{gameId}", h.update)
 		r.Delete("/{gameId}", h.delete)
+		r.Put("/{gameId}/cover", h.uploadCover)
+		r.Put("/{gameId}/file", h.uploadFile)
 	})
 	return r
 }
@@ -71,7 +75,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toListResponse(page, opts))
+	httpx.JSON(w, http.StatusOK, toListResponse(page, opts, h.service.CoverURL))
 }
 
 // @Summary      List the games of a publisher
@@ -106,7 +110,7 @@ func (h *Handler) listByPublisher(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toListResponse(page, opts))
+	httpx.JSON(w, http.StatusOK, toListResponse(page, opts, h.service.CoverURL))
 }
 
 // @Summary      Get a game
@@ -129,7 +133,7 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toResponse(g))
+	httpx.JSON(w, http.StatusOK, toResponse(g, h.service.CoverURL))
 }
 
 // @Summary      Create a game
@@ -156,7 +160,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusCreated, toResponse(g))
+	httpx.JSON(w, http.StatusCreated, toResponse(g, h.service.CoverURL))
 }
 
 // @Summary      Update a game
@@ -191,7 +195,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, toResponse(g))
+	httpx.JSON(w, http.StatusOK, toResponse(g, h.service.CoverURL))
 }
 
 // @Summary      Delete a game
@@ -217,4 +221,64 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.NoContent(w)
+}
+
+// @Summary      Upload the cover image
+// @Description  Administrators only. Replaces the cover of the game. Accepts JPEG, PNG or WebP up to 5 MB; the type is detected from the file content. The image is stored in the public bucket and returned as coverUrl.
+// @Tags         games
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     BearerAuth
+// @Param        gameId  path      int   true  "Game ID"
+// @Param        cover   formData  file  true  "Cover image"
+// @Success      200     {object}  dto.GameResponse
+// @Failure      400     {object}  httpx.ErrorResponse
+// @Failure      401     {object}  httpx.ErrorResponse
+// @Failure      403     {object}  httpx.ErrorResponse
+// @Failure      404     {object}  httpx.ErrorResponse
+// @Failure      409     {object}  httpx.ErrorResponse  "Another upload finished at the same time"
+// @Router       /games/{gameId}/cover [put]
+func (h *Handler) uploadCover(w http.ResponseWriter, r *http.Request) {
+	h.upload(w, r, "cover", MaxCoverBytes, h.service.SetCover)
+}
+
+// @Summary      Upload the game file
+// @Description  Administrators only. Replaces the downloadable file of the game, up to 4 GB. It is stored in the private bucket; its name, size and SHA-256 checksum are returned in file. Customers download it only through their library.
+// @Tags         games
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     BearerAuth
+// @Param        gameId  path      int   true  "Game ID"
+// @Param        file    formData  file  true  "Game file"
+// @Success      200     {object}  dto.GameResponse
+// @Failure      400     {object}  httpx.ErrorResponse
+// @Failure      401     {object}  httpx.ErrorResponse
+// @Failure      403     {object}  httpx.ErrorResponse
+// @Failure      404     {object}  httpx.ErrorResponse
+// @Failure      409     {object}  httpx.ErrorResponse  "Another upload finished at the same time"
+// @Router       /games/{gameId}/file [put]
+func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
+	h.upload(w, r, "file", MaxFileBytes, h.service.SetFile)
+}
+
+func (h *Handler) upload(w http.ResponseWriter, r *http.Request, field string, maxBytes int64, save func(context.Context, uint, storage.Upload) (*Game, error)) {
+	id, err := httpx.ParamID(r, "gameId")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
+	f, err := httpx.FormFile(w, r, field, maxBytes)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	defer f.Close()
+
+	g, err := save(r.Context(), id, storage.Upload{Body: f, FileName: f.Name, Size: f.Size, ContentType: f.ContentType})
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toResponse(g, h.service.CoverURL))
 }
