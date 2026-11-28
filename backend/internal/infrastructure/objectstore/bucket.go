@@ -12,6 +12,8 @@ import (
 	"github.com/minio/minio-go/v7"
 )
 
+const streamPartSize = 16 << 20
+
 var (
 	_ storage.Store       = (*Bucket)(nil)
 	_ storage.PublicStore = (*PublicBucket)(nil)
@@ -39,7 +41,11 @@ func NewPublicBucket(client *minio.Client, cfg Config) *PublicBucket {
 }
 
 func (b *Bucket) Put(ctx context.Context, key string, body io.Reader, size int64, contentType string) error {
-	_, err := b.client.PutObject(ctx, b.name, key, body, size, minio.PutObjectOptions{ContentType: contentType})
+	opts := minio.PutObjectOptions{ContentType: contentType}
+	if size < 0 {
+		opts.PartSize = streamPartSize
+	}
+	_, err := b.client.PutObject(ctx, b.name, key, body, size, opts)
 	if err != nil {
 		return fmt.Errorf("upload %q to bucket %q: %w", key, b.name, err)
 	}
