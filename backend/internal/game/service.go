@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"path"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -29,6 +30,9 @@ const (
 
 	maxFileNameBytes   = 255
 	defaultContentType = "application/octet-stream"
+
+	maxKeyNameBytes = 100
+	maxKeyExtBytes  = 16
 )
 
 var coverExtensions = map[string]string{
@@ -147,7 +151,7 @@ func (s *Service) SetFile(ctx context.Context, gameID uint, up storage.Upload) (
 	if contentType == "" {
 		contentType = defaultContentType
 	}
-	key := fmt.Sprintf("games/%d/%s/%s", gameID, randomName(), keySegment(name))
+	key := fileKey(gameID, name)
 	hash := sha256.New()
 	if err := s.files.Put(ctx, key, io.TeeReader(up.Body, hash), up.Size, contentType); err != nil {
 		return nil, err
@@ -233,8 +237,12 @@ func fileName(name string, gameID uint) string {
 	return name
 }
 
+func fileKey(gameID uint, name string) string {
+	return fmt.Sprintf("games/%d/%s/%s", gameID, randomName(), keySegment(name))
+}
+
 func keySegment(name string) string {
-	return strings.Map(func(r rune) rune {
+	s := strings.Map(func(r rune) rune {
 		switch {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-', r == '_':
 			return r
@@ -242,4 +250,12 @@ func keySegment(name string) string {
 			return '_'
 		}
 	}, name)
+	if len(s) <= maxKeyNameBytes {
+		return s
+	}
+	ext := path.Ext(s)
+	if len(ext) > maxKeyExtBytes {
+		ext = ""
+	}
+	return s[:maxKeyNameBytes-len(ext)] + ext
 }
