@@ -153,14 +153,16 @@ func (s *Service) SetFile(ctx context.Context, gameID uint, up storage.Upload) (
 	}
 	key := fileKey(gameID, name)
 	hash := sha256.New()
-	if err := s.files.Put(ctx, key, io.TeeReader(up.Body, hash), up.Size, contentType); err != nil {
+	var size byteCounter
+	body := io.TeeReader(up.Body, io.MultiWriter(hash, &size))
+	if err := s.files.Put(ctx, key, body, up.Size, contentType); err != nil {
 		return nil, err
 	}
 	file := &File{
 		GameID:   gameID,
 		FileName: name,
 		Checksum: hex.EncodeToString(hash.Sum(nil)),
-		Object:   storage.Object{ObjectKey: key, ContentType: contentType, Size: up.Size},
+		Object:   storage.Object{ObjectKey: key, ContentType: contentType, Size: int64(size)},
 	}
 	oldKey, err := s.repo.SaveFile(ctx, file)
 	if err != nil {
@@ -211,6 +213,13 @@ func (s *Service) apply(ctx context.Context, g *Game, in dto.GameFields) error {
 	g.Publisher = *p
 	g.Genres = genres
 	return nil
+}
+
+type byteCounter int64
+
+func (c *byteCounter) Write(p []byte) (int, error) {
+	*c += byteCounter(len(p))
+	return len(p), nil
 }
 
 func deleteObject(ctx context.Context, store storage.Store, key string) {

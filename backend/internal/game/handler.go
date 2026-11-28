@@ -1,7 +1,6 @@
 package game
 
 import (
-	"context"
 	"net/http"
 
 	"ogs/internal/game/dto"
@@ -239,11 +238,24 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 // @Failure      409     {object}  httpx.ErrorResponse  "Another upload finished at the same time"
 // @Router       /games/{gameId}/cover [put]
 func (h *Handler) uploadCover(w http.ResponseWriter, r *http.Request) {
-	h.upload(w, r, "cover", MaxCoverBytes, h.service.SetCover)
+	id, ok := h.uploadTarget(w, r)
+	if !ok {
+		return
+	}
+
+	f, err := httpx.FormFile(w, r, "cover", MaxCoverBytes)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	defer f.Close()
+
+	g, err := h.service.SetCover(r.Context(), id, storage.Upload{Body: f, FileName: f.Name, Size: f.Size, ContentType: f.ContentType})
+	h.respondUpload(w, r, g, err)
 }
 
 // @Summary      Upload the game file
-// @Description  Administrators only. Replaces the downloadable file of the game, up to 4 GB. It is stored in the private bucket; its name, size and SHA-256 checksum are returned in file. Customers download it only through their library.
+// @Description  Administrators only. Replaces the downloadable file of the game, up to 4 GB. The file is streamed to the private bucket while it is uploaded; the first form part named file is used. Its name, size and SHA-256 checksum are returned in file. Customers download it only through their library.
 // @Tags         games
 // @Accept       multipart/form-data
 // @Produce      json
@@ -258,29 +270,35 @@ func (h *Handler) uploadCover(w http.ResponseWriter, r *http.Request) {
 // @Failure      409     {object}  httpx.ErrorResponse  "Another upload finished at the same time"
 // @Router       /games/{gameId}/file [put]
 func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
-	h.upload(w, r, "file", MaxFileBytes, h.service.SetFile)
-}
-
-func (h *Handler) upload(w http.ResponseWriter, r *http.Request, field string, maxBytes int64, save func(context.Context, uint, storage.Upload) (*Game, error)) {
-	id, err := httpx.ParamID(r, "gameId")
-	if err != nil {
-		httpx.Error(w, r, err)
+	id, ok := h.uploadTarget(w, r)
+	if !ok {
 		return
 	}
 
-	if _, err := h.service.GetByID(r.Context(), id); err != nil {
-		httpx.Error(w, r, err)
-		return
-	}
-
-	f, err := httpx.FormFile(w, r, field, maxBytes)
+	f, err := httpx.StreamFile(w, r, "file", MaxFileBytes)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
 	defer f.Close()
 
-	g, err := save(r.Context(), id, storage.Upload{Body: f, FileName: f.Name, Size: f.Size, ContentType: f.ContentType})
+	g, err := h.service.SetFile(r.Context(), id, storage.Upload{Body: f, FileName: f.Name, Size: -1, ContentType: f.ContentType})
+	h.respondUpload(w, r, g, err)
+}
+
+func (h *Handler) uploadTarget(w http.ResponseWriter, r *http.Request) (uint, bool) {
+	id, err := httpx.ParamID(r, "gameId")
+	if err == nil {
+		_, err = h.service.GetByID(r.Context(), id)
+	}
+	if err != nil {
+		httpx.Error(w, r, err)
+		return 0, false
+	}
+	return id, true
+}
+
+func (h *Handler) respondUpload(w http.ResponseWriter, r *http.Request, g *Game, err error) {
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
