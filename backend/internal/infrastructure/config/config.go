@@ -11,6 +11,7 @@ import (
 
 	"ogs/internal/infrastructure/database"
 	"ogs/internal/infrastructure/objectstore"
+	"ogs/internal/infrastructure/payment"
 
 	"github.com/joho/godotenv"
 )
@@ -19,6 +20,8 @@ type Config struct {
 	HTTP     HTTP
 	Database database.Config
 	Storage  objectstore.Config
+	Stripe   payment.Config
+	VATRate  int
 	JWT      JWT
 	Admin    Admin
 	LogLevel slog.Level
@@ -64,6 +67,12 @@ func Load() (Config, error) {
 			PublicBucket:  getEnv("MINIO_PUBLIC_BUCKET", "ogs-public"),
 			PrivateBucket: getEnv("MINIO_PRIVATE_BUCKET", "ogs-private"),
 		},
+		Stripe: payment.Config{
+			SecretKey:     os.Getenv("STRIPE_SECRET_KEY"),
+			WebhookSecret: os.Getenv("STRIPE_WEBHOOK_SECRET"),
+			SuccessURL:    getEnv("STRIPE_SUCCESS_URL", "http://localhost:5173/checkout?session_id={CHECKOUT_SESSION_ID}"),
+			CancelURL:     getEnv("STRIPE_CANCEL_URL", "http://localhost:5173/checkout?cancelled=true"),
+		},
 	}
 
 	useSSL, err := strconv.ParseBool(getEnv("MINIO_USE_SSL", "false"))
@@ -76,6 +85,12 @@ func Load() (Config, error) {
 		scheme = "https"
 	}
 	cfg.Storage.PublicURL = getEnv("MINIO_PUBLIC_URL", scheme+"://"+cfg.Storage.Endpoint)
+
+	vatRate, err := strconv.Atoi(getEnv("VAT_RATE", "2000"))
+	if err != nil || vatRate < 0 || vatRate > 10000 {
+		return Config{}, errors.New("VAT_RATE must be a whole number of basis points from 0 to 10000 (2000 = 20%)")
+	}
+	cfg.VATRate = vatRate
 
 	cfg.JWT.Secret = os.Getenv("JWT_SECRET")
 	ttl, err := time.ParseDuration(getEnv("JWT_TTL", "24h"))
@@ -99,6 +114,9 @@ func Load() (Config, error) {
 	}
 	if cfg.Storage.AccessKey == "" || cfg.Storage.SecretKey == "" {
 		return Config{}, errors.New("MINIO_ACCESS_KEY and MINIO_SECRET_KEY are not set (put them in backend/.env, see .env.example)")
+	}
+	if cfg.Stripe.SecretKey == "" || cfg.Stripe.WebhookSecret == "" {
+		return Config{}, errors.New("STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are not set (put them in backend/.env, see .env.example)")
 	}
 	if (cfg.Admin.Email == "") != (cfg.Admin.Password == "") {
 		return Config{}, errors.New("set both ADMIN_EMAIL and ADMIN_PASSWORD to seed the first administrator, or neither")
