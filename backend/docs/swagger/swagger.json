@@ -413,7 +413,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Administrators only. Replaces the downloadable file of the game, up to 4 GB. It is stored in the private bucket; its name, size and SHA-256 checksum are returned in file. Customers download it only through their library.",
+                "description": "Administrators only. Replaces the downloadable file of the game, up to 4 GB. The file is streamed to the private bucket while it is uploaded; the first form part named file is used. Its name, size and SHA-256 checksum are returned in file. Customers download it only through their library.",
                 "consumes": [
                     "multipart/form-data"
                 ],
