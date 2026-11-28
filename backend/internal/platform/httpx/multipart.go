@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
@@ -47,6 +48,10 @@ func FormFile(w http.ResponseWriter, r *http.Request, field string, maxBytes int
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
 			return nil, tooLarge(field, maxBytes)
+		}
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			return nil, fmt.Errorf("store uploaded file: %w", err)
 		}
 		return nil, apperr.Invalid("request body is not a valid multipart form", nil)
 	}
