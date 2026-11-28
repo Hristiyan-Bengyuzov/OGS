@@ -974,7 +974,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Customers only. Creates a pending order with the current prices of the games and a Stripe Checkout Session; redirect the customer to checkoutUrl to pay. The order becomes paid when Stripe confirms the payment. All games must have the same currency, and games the customer already owns cannot be bought again. The total must be at least 0.50, or 0: a free order is paid at once, gets its receipt and has no checkoutUrl.",
+                "description": "Customers only. Creates a pending order with the current prices of the games and a Stripe Checkout Session; redirect the customer to checkoutUrl to pay. The order becomes paid when Stripe confirms the payment. All games must have the same currency, and games the customer already owns cannot be bought again. Starting a new checkout cancels the customer's pending orders that contain any of the same games and expires their Checkout Sessions, so only the newest one can be paid. A Checkout Session can be paid for 1 hour. The total must be at least 0.50, or 0: a free order is paid at once, gets its receipt and has no checkoutUrl.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1022,7 +1022,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "The customer already owns one of the games",
+                        "description": "The customer already owns one of the games, or is paying for one of them right now",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
