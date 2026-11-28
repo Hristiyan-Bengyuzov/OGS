@@ -1,6 +1,8 @@
 package database
 
 import (
+	"fmt"
+
 	"ogs/internal/game"
 	"ogs/internal/genre"
 	"ogs/internal/guide"
@@ -36,5 +38,11 @@ var Models = []any{
 }
 
 func Migrate(db *gorm.DB) error {
-	return db.AutoMigrate(Models...)
+	if err := db.AutoMigrate(Models...); err != nil {
+		return err
+	}
+	if err := db.Exec("CREATE SEQUENCE IF NOT EXISTS receipt_number_seq").Error; err != nil {
+		return fmt.Errorf("create receipt number sequence: %w", err)
+	}
+	return nil
 }
