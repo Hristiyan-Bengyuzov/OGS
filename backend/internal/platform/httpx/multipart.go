@@ -39,6 +39,9 @@ func FormFile(w http.ResponseWriter, r *http.Request, field string, maxBytes int
 		return nil, apperr.Invalid("request body must be multipart/form-data", nil)
 	}
 
+	if r.ContentLength > maxBytes+multipartOverhead {
+		return nil, tooLarge(field, maxBytes)
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+multipartOverhead)
 	if err := r.ParseMultipartForm(multipartMemory); err != nil {
 		var maxErr *http.MaxBytesError

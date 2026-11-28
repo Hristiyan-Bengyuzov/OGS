@@ -268,6 +268,11 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request, field string, m
 		return
 	}
 
+	if _, err := h.service.GetByID(r.Context(), id); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
 	f, err := httpx.FormFile(w, r, field, maxBytes)
 	if err != nil {
 		httpx.Error(w, r, err)
