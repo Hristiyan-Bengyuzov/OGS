@@ -16,6 +16,9 @@ import (
 	"ogs/internal/infrastructure/httpserver"
 	"ogs/internal/infrastructure/logger"
 	"ogs/internal/infrastructure/objectstore"
+	"ogs/internal/infrastructure/payment"
+	"ogs/internal/order"
+	orderrepo "ogs/internal/order/repository"
 	"ogs/internal/platform/auth"
 	"ogs/internal/publisher"
 	publisherrepo "ogs/internal/publisher/repository"
@@ -71,7 +74,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	users := user.NewService(userrepo.NewPostgres(db), tokens)
+	userRepo := userrepo.NewPostgres(db)
+	users := user.NewService(userRepo, tokens)
 
 	publishers := publisherrepo.NewPostgres(db)
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
@@ -80,6 +84,7 @@ func run() error {
 		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
 		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers, publicFiles, privateFiles)),
+		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payment.NewStripe(cfg.Stripe), cfg.VATRate)),
 		Users:      user.NewHandler(users),
 	})
 
