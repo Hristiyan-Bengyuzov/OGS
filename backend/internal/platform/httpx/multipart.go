@@ -19,6 +19,8 @@ const (
 	sniffBytes        = 512
 )
 
+var errInvalidMultipart = apperr.Invalid("request body is not a valid multipart form", nil)
+
 type File struct {
 	multipart.File
 	Name        string
@@ -36,14 +38,9 @@ func (f *File) Close() error {
 }
 
 func FormFile(w http.ResponseWriter, r *http.Request, field string, maxBytes int64) (*File, error) {
-	if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		return nil, apperr.Invalid("request body must be multipart/form-data", nil)
+	if err := limitUpload(w, r, field, maxBytes); err != nil {
+		return nil, err
 	}
-
-	if r.ContentLength > maxBytes+multipartOverhead {
-		return nil, tooLarge(field, maxBytes)
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+multipartOverhead)
 	if err := r.ParseMultipartForm(multipartMemory); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
@@ -53,7 +50,7 @@ func FormFile(w http.ResponseWriter, r *http.Request, field string, maxBytes int
 		if errors.As(err, &pathErr) {
 			return nil, fmt.Errorf("store uploaded file: %w", err)
 		}
-		return nil, apperr.Invalid("request body is not a valid multipart form", nil)
+		return nil, errInvalidMultipart
 	}
 
 	headers := r.MultipartForm.File[field]
@@ -82,7 +79,7 @@ func FormFile(w http.ResponseWriter, r *http.Request, field string, maxBytes int
 	}
 	f := &File{
 		File: file,
-		Name: filepath.Base(strings.ReplaceAll(header.Filename, `\`, "/")),
+		Name: baseName(header.Filename),
 		Size: header.Size,
 		form: r.MultipartForm,
 	}
@@ -99,6 +96,21 @@ func FormFile(w http.ResponseWriter, r *http.Request, field string, maxBytes int
 	}
 	f.ContentType = http.DetectContentType(head[:n])
 	return f, nil
+}
+
+func limitUpload(w http.ResponseWriter, r *http.Request, field string, maxBytes int64) error {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		return apperr.Invalid("request body must be multipart/form-data", nil)
+	}
+	if r.ContentLength > maxBytes+multipartOverhead {
+		return tooLarge(field, maxBytes)
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+multipartOverhead)
+	return nil
+}
+
+func baseName(name string) string {
+	return filepath.Base(strings.ReplaceAll(name, `\`, "/"))
 }
 
 func tooLarge(field string, maxBytes int64) error {
