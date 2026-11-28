@@ -12,9 +12,19 @@ type GameResponse struct {
 	AgeRating   string        `json:"ageRating" example:"PEGI 12"`
 	Publisher   GamePublisher `json:"publisher"`
 	Genres      []GameGenre   `json:"genres"`
+	CoverURL    *string       `json:"coverUrl" example:"http://localhost:9000/ogs-public/covers/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png"`
+	File        *GameFile     `json:"file"`
 	CreatedAt   time.Time     `json:"createdAt" example:"2026-11-08T12:00:00Z"`
 	UpdatedAt   time.Time     `json:"updatedAt" example:"2026-11-08T12:00:00Z"`
 } // @name GameResponse
+
+type GameFile struct {
+	FileName    string    `json:"fileName" example:"portal2-setup.zip"`
+	Size        int64     `json:"size" example:"104857600"`
+	ContentType string    `json:"contentType" example:"application/zip"`
+	Checksum    string    `json:"checksum" example:"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"`
+	UpdatedAt   time.Time `json:"updatedAt" example:"2026-11-08T12:00:00Z"`
+} // @name GameFile
 
 type GamePublisher struct {
 	ID   uint   `json:"id" example:"1"`

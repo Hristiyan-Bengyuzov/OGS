@@ -137,15 +137,54 @@ func (r *Postgres) loadAssociations(ctx context.Context, games []game.Game) erro
 		if l, ok := byID[games[i].ID]; ok {
 			games[i].Publisher = l.Publisher
 			games[i].Genres = l.Genres
+			games[i].Cover = l.Cover
+			games[i].File = l.File
 		}
 	}
 	return nil
 }
 
 func (r *Postgres) withAssociations(tx *gorm.DB) *gorm.DB {
-	return tx.Preload("Publisher").Preload("Genres", func(tx *gorm.DB) *gorm.DB {
+	return tx.Preload("Publisher").Preload("Cover").Preload("File").Preload("Genres", func(tx *gorm.DB) *gorm.DB {
 		return tx.Order("genres.name")
 	})
+}
+
+func (r *Postgres) SaveCover(ctx context.Context, cover *game.Cover) (string, error) {
+	return saveObject(ctx, r.db, cover.GameID, cover)
+}
+
+func (r *Postgres) SaveFile(ctx context.Context, file *game.File) (string, error) {
+	return saveObject(ctx, r.db, file.GameID, file)
+}
+
+func saveObject[T any](ctx context.Context, db *gorm.DB, gameID uint, row *T) (string, error) {
+	var oldKey string
+	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var keys []string
+		err := tx.Model(new(T)).Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("game_id = ?", gameID).Pluck("object_key", &keys).Error
+		if err != nil {
+			return err
+		}
+		if len(keys) == 0 {
+			return tx.Create(row).Error
+		}
+		oldKey = keys[0]
+		err = tx.Model(new(T)).Where("game_id = ?", gameID).
+			Select("*").Omit("id", "game_id", "created_at").Updates(row).Error
+		if err != nil {
+			return err
+		}
+		return tx.Where("game_id = ?", gameID).First(row).Error
+	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return "", game.ErrConcurrentUpload
+	}
+	if err != nil {
+		return "", fmt.Errorf("save %T of game %d: %w", *row, gameID, err)
+	}
+	return oldKey, nil
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)

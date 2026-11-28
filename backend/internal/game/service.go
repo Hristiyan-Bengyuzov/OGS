@@ -2,20 +2,44 @@ package game
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
+	"path"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"ogs/internal/game/dto"
 	"ogs/internal/platform/apperr"
 	"ogs/internal/platform/crud"
 	"ogs/internal/publisher"
+	"ogs/internal/storage"
 )
 
 const (
 	dateLayout      = "2006-01-02"
 	defaultCurrency = "USD"
+
+	MaxCoverBytes = 5 << 20
+	MaxFileBytes  = 4 << 30
+
+	maxFileNameBytes   = 255
+	defaultContentType = "application/octet-stream"
+
+	maxKeyNameBytes = 100
+	maxKeyExtBytes  = 16
 )
+
+var coverExtensions = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+}
 
 type Publishers interface {
 	GetByID(ctx context.Context, id uint) (*publisher.Publisher, error)
@@ -24,10 +48,16 @@ type Publishers interface {
 type Service struct {
 	repo       Repository
 	publishers Publishers
+	covers     storage.PublicStore
+	files      storage.Store
 }
 
-func NewService(repo Repository, publishers Publishers) *Service {
-	return &Service{repo: repo, publishers: publishers}
+func NewService(repo Repository, publishers Publishers, covers storage.PublicStore, files storage.Store) *Service {
+	return &Service{repo: repo, publishers: publishers, covers: covers, files: files}
+}
+
+func (s *Service) CoverURL(key string) string {
+	return s.covers.URL(key)
 }
 
 func (s *Service) List(ctx context.Context, filter dto.GameFilter, opts crud.ListOptions) (crud.Page[Game], error) {
@@ -83,6 +113,69 @@ func (s *Service) Delete(ctx context.Context, id uint) error {
 	return s.repo.Delete(ctx, id)
 }
 
+func (s *Service) SetCover(ctx context.Context, gameID uint, up storage.Upload) (*Game, error) {
+	g, err := s.repo.GetByID(ctx, gameID)
+	if err != nil {
+		return nil, err
+	}
+	ext, ok := coverExtensions[up.ContentType]
+	if !ok {
+		return nil, apperr.Validation(map[string]string{"cover": "must be a JPEG, PNG or WebP image"})
+	}
+
+	key := fmt.Sprintf("covers/%d/%s%s", gameID, randomName(), ext)
+	if err := s.covers.Put(ctx, key, up.Body, up.Size, up.ContentType); err != nil {
+		return nil, err
+	}
+	cover := &Cover{GameID: gameID, Object: storage.Object{ObjectKey: key, ContentType: up.ContentType, Size: up.Size}}
+	oldKey, err := s.repo.SaveCover(ctx, cover)
+	if err != nil {
+		deleteObject(ctx, s.covers, key)
+		return nil, err
+	}
+	if oldKey != "" {
+		deleteObject(ctx, s.covers, oldKey)
+	}
+	g.Cover = cover
+	return g, nil
+}
+
+func (s *Service) SetFile(ctx context.Context, gameID uint, up storage.Upload) (*Game, error) {
+	g, err := s.repo.GetByID(ctx, gameID)
+	if err != nil {
+		return nil, err
+	}
+
+	name := fileName(up.FileName, gameID)
+	contentType := up.ContentType
+	if contentType == "" {
+		contentType = defaultContentType
+	}
+	key := fileKey(gameID, name)
+	hash := sha256.New()
+	var size byteCounter
+	body := io.TeeReader(up.Body, io.MultiWriter(hash, &size))
+	if err := s.files.Put(ctx, key, body, up.Size, contentType); err != nil {
+		return nil, err
+	}
+	file := &File{
+		GameID:   gameID,
+		FileName: name,
+		Checksum: hex.EncodeToString(hash.Sum(nil)),
+		Object:   storage.Object{ObjectKey: key, ContentType: contentType, Size: int64(size)},
+	}
+	oldKey, err := s.repo.SaveFile(ctx, file)
+	if err != nil {
+		deleteObject(ctx, s.files, key)
+		return nil, err
+	}
+	if oldKey != "" {
+		deleteObject(ctx, s.files, oldKey)
+	}
+	g.File = file
+	return g, nil
+}
+
 func (s *Service) apply(ctx context.Context, g *Game, in dto.GameFields) error {
 	releaseDate, err := time.Parse(dateLayout, in.ReleaseDate)
 	if err != nil {
@@ -120,4 +213,58 @@ func (s *Service) apply(ctx context.Context, g *Game, in dto.GameFields) error {
 	g.Publisher = *p
 	g.Genres = genres
 	return nil
+}
+
+type byteCounter int64
+
+func (c *byteCounter) Write(p []byte) (int, error) {
+	*c += byteCounter(len(p))
+	return len(p), nil
+}
+
+func deleteObject(ctx context.Context, store storage.Store, key string) {
+	if err := store.Delete(context.WithoutCancel(ctx), key); err != nil {
+		slog.WarnContext(ctx, "delete stored object", "key", key, "error", err)
+	}
+}
+
+func randomName() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func fileName(name string, gameID uint) string {
+	name = strings.TrimSpace(name)
+	if name == "" || name == "." || name == ".." || name == "/" {
+		return fmt.Sprintf("game-%d", gameID)
+	}
+	for len(name) > maxFileNameBytes {
+		_, size := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-size]
+	}
+	return name
+}
+
+func fileKey(gameID uint, name string) string {
+	return fmt.Sprintf("games/%d/%s/%s", gameID, randomName(), keySegment(name))
+}
+
+func keySegment(name string) string {
+	s := strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-', r == '_':
+			return r
+		default:
+			return '_'
+		}
+	}, name)
+	if len(s) <= maxKeyNameBytes {
+		return s
+	}
+	ext := path.Ext(s)
+	if len(ext) > maxKeyExtBytes {
+		ext = ""
+	}
+	return s[:maxKeyNameBytes-len(ext)] + ext
 }
