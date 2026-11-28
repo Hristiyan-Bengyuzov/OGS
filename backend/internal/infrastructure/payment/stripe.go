@@ -3,9 +3,11 @@ package payment
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"ogs/internal/order"
 
@@ -13,7 +15,10 @@ import (
 	"github.com/stripe/stripe-go/v87/webhook"
 )
 
-const unknownPaymentMethod = "unknown"
+const (
+	unknownPaymentMethod = "unknown"
+	checkoutTTL          = time.Hour
+)
 
 type Config struct {
 	SecretKey     string
@@ -43,6 +48,7 @@ func (s *Stripe) CreateCheckout(ctx context.Context, req order.CheckoutRequest) 
 		BillingAddressCollection: stripe.String(string(stripe.CheckoutSessionBillingAddressCollectionRequired)),
 		SuccessURL:               stripe.String(s.cfg.SuccessURL),
 		CancelURL:                stripe.String(s.cfg.CancelURL),
+		ExpiresAt:                stripe.Int64(time.Now().Add(checkoutTTL).Unix()),
 	}
 	params.AddMetadata("order_id", orderID)
 	for _, line := range req.Lines {
@@ -126,4 +132,23 @@ func (s *Stripe) GetPaidSession(ctx context.Context, sessionID string) (order.Pa
 		}
 	}
 	return paid, nil
+}
+
+func (s *Stripe) ExpireCheckout(ctx context.Context, sessionID string) error {
+	_, err := s.client.V1CheckoutSessions.Expire(ctx, sessionID, nil)
+	if err == nil {
+		return nil
+	}
+	session, getErr := s.client.V1CheckoutSessions.Retrieve(ctx, sessionID, nil)
+	if getErr != nil {
+		return fmt.Errorf("expire stripe checkout session %s: %w", sessionID, errors.Join(err, getErr))
+	}
+	switch session.Status {
+	case stripe.CheckoutSessionStatusExpired:
+		return nil
+	case stripe.CheckoutSessionStatusComplete:
+		return order.ErrPaymentInProgress
+	default:
+		return fmt.Errorf("expire stripe checkout session %s: %w", sessionID, err)
+	}
 }

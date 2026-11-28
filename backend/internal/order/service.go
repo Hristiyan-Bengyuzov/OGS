@@ -119,6 +119,9 @@ func (s *Service) Checkout(ctx context.Context, actor auth.Identity, req dto.Cre
 	if err != nil {
 		return nil, err
 	}
+	if err := s.replacePendingCheckouts(ctx, actor.UserID, req.GameIDs); err != nil {
+		return nil, err
+	}
 	if err := s.repo.Create(ctx, o); err != nil {
 		return nil, err
 	}
@@ -141,6 +144,25 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, signature s
 	default:
 		return nil
 	}
+}
+
+func (s *Service) replacePendingCheckouts(ctx context.Context, userID uint, gameIDs []uint) error {
+	pending, err := s.repo.PendingWithGames(ctx, userID, gameIDs)
+	if err != nil {
+		return err
+	}
+	for _, o := range pending {
+		if o.StripeSessionID == nil {
+			continue
+		}
+		if err := s.payments.ExpireCheckout(ctx, *o.StripeSessionID); err != nil {
+			return err
+		}
+		if err := s.repo.Cancel(ctx, o.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) startCheckout(ctx context.Context, o *Order, u *user.User) (*Checkout, error) {

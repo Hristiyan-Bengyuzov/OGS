@@ -14,6 +14,7 @@ type Payments interface {
 	CreateCheckout(ctx context.Context, req CheckoutRequest) (CheckoutSession, error)
 	ParseEvent(payload []byte, signature string) (PaymentEvent, error)
 	GetPaidSession(ctx context.Context, sessionID string) (PaidSession, error)
+	ExpireCheckout(ctx context.Context, sessionID string) error
 }
 
 type CheckoutRequest struct {

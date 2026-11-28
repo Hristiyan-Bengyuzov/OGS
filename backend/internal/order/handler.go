@@ -104,7 +104,7 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Create an order
-// @Description  Customers only. Creates a pending order with the current prices of the games and a Stripe Checkout Session; redirect the customer to checkoutUrl to pay. The order becomes paid when Stripe confirms the payment. All games must have the same currency, and games the customer already owns cannot be bought again. The total must be at least 0.50, or 0: a free order is paid at once, gets its receipt and has no checkoutUrl.
+// @Description  Customers only. Creates a pending order with the current prices of the games and a Stripe Checkout Session; redirect the customer to checkoutUrl to pay. The order becomes paid when Stripe confirms the payment. All games must have the same currency, and games the customer already owns cannot be bought again. Starting a new checkout cancels the customer's pending orders that contain any of the same games and expires their Checkout Sessions, so only the newest one can be paid. A Checkout Session can be paid for 1 hour. The total must be at least 0.50, or 0: a free order is paid at once, gets its receipt and has no checkoutUrl.
 // @Tags         orders
 // @Accept       json
 // @Produce      json
@@ -114,7 +114,7 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 // @Failure      400   {object}  httpx.ErrorResponse
 // @Failure      401   {object}  httpx.ErrorResponse
 // @Failure      403   {object}  httpx.ErrorResponse
-// @Failure      409   {object}  httpx.ErrorResponse  "The customer already owns one of the games"
+// @Failure      409   {object}  httpx.ErrorResponse  "The customer already owns one of the games, or is paying for one of them right now"
 // @Router       /orders [post]
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	var req dto.CreateOrderRequest

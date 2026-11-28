@@ -135,6 +135,18 @@ func (r *Postgres) FindBySession(ctx context.Context, sessionID string) (*order.
 	return &o, nil
 }
 
+func (r *Postgres) PendingWithGames(ctx context.Context, userID uint, gameIDs []uint) ([]order.Order, error) {
+	withGames := r.db.Model(&order.OrderItem{}).Select("order_id").Where("game_id IN ?", gameIDs)
+	var orders []order.Order
+	err := r.db.WithContext(ctx).
+		Where("user_id = ? AND status = ? AND id IN (?)", userID, order.StatusPending, withGames).
+		Order("id").Find(&orders).Error
+	if err != nil {
+		return nil, fmt.Errorf("find pending orders with games: %w", err)
+	}
+	return orders, nil
+}
+
 func (r *Postgres) Cancel(ctx context.Context, orderID uint) error {
 	err := r.db.WithContext(ctx).Model(&order.Order{}).
 		Where("id = ? AND status = ?", orderID, order.StatusPending).

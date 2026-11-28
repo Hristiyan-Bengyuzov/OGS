@@ -34,6 +34,7 @@ type Repository interface {
 	Create(ctx context.Context, o *Order) error
 	SetSession(ctx context.Context, orderID uint, sessionID string) error
 	FindBySession(ctx context.Context, sessionID string) (*Order, error)
+	PendingWithGames(ctx context.Context, userID uint, gameIDs []uint) ([]Order, error)
 	Cancel(ctx context.Context, orderID uint) error
 	Fulfil(ctx context.Context, orderID uint, p Purchase) (*Order, error)
 }
