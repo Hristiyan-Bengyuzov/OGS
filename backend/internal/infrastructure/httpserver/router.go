@@ -6,6 +6,7 @@ import (
 	_ "ogs/docs/swagger"
 	"ogs/internal/game"
 	"ogs/internal/genre"
+	"ogs/internal/order"
 	"ogs/internal/platform/httpx"
 	"ogs/internal/publisher"
 	"ogs/internal/user"
@@ -18,6 +19,7 @@ import (
 type Handlers struct {
 	Games      *game.Handler
 	Genres     *genre.Handler
+	Orders     *order.Handler
 	Publishers *publisher.Handler
 	Users      *user.Handler
 }
@@ -44,6 +46,8 @@ func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Ha
 		r.Mount("/publishers", h.Publishers.Routes())
 		h.Games.PublisherRoutes(r)
 		r.Mount("/games", h.Games.Routes())
+		h.Orders.WebhookRoutes(r)
+		r.Mount("/orders", h.Orders.Routes())
 	})
 	return r
 }
