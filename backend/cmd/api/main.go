@@ -17,6 +17,8 @@ import (
 	"ogs/internal/infrastructure/logger"
 	"ogs/internal/infrastructure/objectstore"
 	"ogs/internal/infrastructure/payment"
+	"ogs/internal/library"
+	libraryrepo "ogs/internal/library/repository"
 	"ogs/internal/order"
 	orderrepo "ogs/internal/order/repository"
 	"ogs/internal/platform/auth"
@@ -85,6 +87,7 @@ func run() error {
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
 		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers, publicFiles, privateFiles)),
 		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payment.NewStripe(cfg.Stripe), cfg.VATRate)),
+		Library:    library.NewHandler(library.NewService(libraryrepo.NewPostgres(db), publicFiles, privateFiles)),
 		Users:      user.NewHandler(users),
 	})
 
