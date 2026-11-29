@@ -786,6 +786,180 @@
                 }
             }
         },
+        "/library": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers only. Returns the games the customer owns. Refunded games are left out. Games removed from the catalog stay in the library (inCatalog is false) and can still be downloaded. Sorted by acquiredAt by default.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "library"
+                ],
+                "summary": "List my library",
+                "parameters": [
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Number of entries to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of entries to skip",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "id",
+                            "acquiredAt",
+                            "downloadCount"
+                        ],
+                        "type": "string",
+                        "default": "acquiredAt",
+                        "description": "Field to order by",
+                        "name": "orderBy",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "asc",
+                        "description": "Sort direction",
+                        "name": "order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/LibraryListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/library/{gameId}/download": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers only. Streams the game file after checking that the customer owns the game and it was not refunded. Each download that starts at the first byte adds one to downloadCount; resuming with a Range header (206 Partial Content) does not. The ETag is the file's SHA-256 checksum, so If-Range works for resuming.",
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "library"
+                ],
+                "summary": "Download an owned game",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Game ID",
+                        "name": "gameId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Byte range to resume a download, e.g. bytes=1048576-",
+                        "name": "Range",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "type": "string",
+                                "description": "attachment; filename=\\\"portal2-setup.zip\\"
+                            },
+                            "ETag": {
+                                "type": "string",
+                                "description": "\\\"\u003csha256 checksum\u003e\\"
+                            }
+                        }
+                    },
+                    "206": {
+                        "description": "Partial Content",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Not a customer, or the game was refunded",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "The game is not in the library, or has no file",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "416": {
+                        "description": "The requested range is not satisfiable"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "description": "Returns a JWT to send as \"Authorization: Bearer \u003ctoken\u003e\" on later requests.",
@@ -2474,6 +2648,106 @@
                 "updatedAt": {
                     "type": "string",
                     "example": "2026-11-08T12:00:00Z"
+                }
+            }
+        },
+        "LibraryEntryResponse": {
+            "type": "object",
+            "properties": {
+                "acquiredAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:05:00Z"
+                },
+                "downloadCount": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "game": {
+                    "$ref": "#/definitions/LibraryGame"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "LibraryFile": {
+            "type": "object",
+            "properties": {
+                "checksum": {
+                    "type": "string",
+                    "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                },
+                "fileName": {
+                    "type": "string",
+                    "example": "portal2-setup.zip"
+                },
+                "size": {
+                    "type": "integer",
+                    "example": 104857600
+                }
+            }
+        },
+        "LibraryGame": {
+            "type": "object",
+            "properties": {
+                "coverUrl": {
+                    "type": "string",
+                    "example": "http://localhost:9000/ogs-public/covers/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png"
+                },
+                "file": {
+                    "$ref": "#/definitions/LibraryFile"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "inCatalog": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "publisher": {
+                    "$ref": "#/definitions/LibraryPublisher"
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Portal 2"
+                }
+            }
+        },
+        "LibraryListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/LibraryEntryResponse"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "LibraryPublisher": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Valve"
                 }
             }
         },
