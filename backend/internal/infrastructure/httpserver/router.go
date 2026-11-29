@@ -9,6 +9,7 @@ import (
 	"ogs/internal/order"
 	"ogs/internal/platform/httpx"
 	"ogs/internal/publisher"
+	"ogs/internal/receipt"
 	"ogs/internal/user"
 
 	"github.com/go-chi/chi/v5"
@@ -21,6 +22,7 @@ type Handlers struct {
 	Genres     *genre.Handler
 	Orders     *order.Handler
 	Publishers *publisher.Handler
+	Receipts   *receipt.Handler
 	Users      *user.Handler
 }
 
@@ -48,6 +50,7 @@ func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Ha
 		r.Mount("/games", h.Games.Routes())
 		h.Orders.WebhookRoutes(r)
 		r.Mount("/orders", h.Orders.Routes())
+		r.Mount("/receipts", h.Receipts.Routes())
 	})
 	return r
 }
