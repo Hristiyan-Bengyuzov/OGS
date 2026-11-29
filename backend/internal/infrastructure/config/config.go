@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ogs/internal/infrastructure/database"
+	"ogs/internal/infrastructure/jev"
 	"ogs/internal/infrastructure/objectstore"
 	"ogs/internal/infrastructure/payment"
 
@@ -22,6 +23,7 @@ type Config struct {
 	Storage  objectstore.Config
 	Stripe   payment.Config
 	VATRate  int
+	Jev      jev.Config
 	JWT      JWT
 	Admin    Admin
 	LogLevel slog.Level
@@ -91,6 +93,17 @@ func Load() (Config, error) {
 		return Config{}, errors.New("VAT_RATE must be a whole number of basis points from 0 to 10000 (2000 = 20%)")
 	}
 	cfg.VATRate = vatRate
+
+	jevTimeout, err := time.ParseDuration(getEnv("TYPESAFE_TIMEOUT", "10s"))
+	if err != nil || jevTimeout <= 0 {
+		return Config{}, errors.New("TYPESAFE_TIMEOUT must be a positive duration such as 10s")
+	}
+	cfg.Jev = jev.Config{
+		APIKey:  os.Getenv("TYPESAFE_API_KEY"),
+		BaseURL: getEnv("TYPESAFE_BASE_URL", "https://api.typesafe.ai"),
+		Model:   getEnv("TYPESAFE_DEFAULT_MODEL", "jev-latest"),
+		Timeout: jevTimeout,
+	}
 
 	cfg.JWT.Secret = os.Getenv("JWT_SECRET")
 	ttl, err := time.ParseDuration(getEnv("JWT_TTL", "24h"))
