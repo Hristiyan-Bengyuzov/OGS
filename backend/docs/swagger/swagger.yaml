@@ -471,6 +471,101 @@ definitions:
         example: https://www.valvesoftware.com
         type: string
     type: object
+  ReceiptItemResponse:
+    properties:
+      amount:
+        example: 1999
+        type: integer
+      gameTitle:
+        example: Portal 2
+        type: string
+      orderItemId:
+        example: 1
+        type: integer
+      publisherName:
+        example: Valve
+        type: string
+    type: object
+  ReceiptListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/ReceiptResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  ReceiptResponse:
+    properties:
+      billingCountry:
+        example: BG
+        type: string
+      billingEmail:
+        example: jane.doe@example.com
+        type: string
+      billingName:
+        example: Jane Doe
+        type: string
+      cardBrand:
+        example: visa
+        type: string
+      cardLast4:
+        example: "4242"
+        type: string
+      currency:
+        example: EUR
+        type: string
+      id:
+        example: 1
+        type: integer
+      issuedAt:
+        example: "2026-11-08T12:05:00Z"
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/ReceiptItemResponse'
+        type: array
+      kind:
+        enum:
+        - purchase
+        - refund
+        example: purchase
+        type: string
+      number:
+        example: OGS-000123
+        type: string
+      orderId:
+        example: 1
+        type: integer
+      paymentMethod:
+        example: card
+        type: string
+      refundRequestId:
+        example: 3
+        type: integer
+      subtotal:
+        example: 1666
+        type: integer
+      taxAmount:
+        example: 333
+        type: integer
+      taxRate:
+        example: 2000
+        type: integer
+      total:
+        example: 1999
+        type: integer
+      userId:
+        example: 2
+        type: integer
+    type: object
   RegisterRequest:
     properties:
       email:
@@ -1765,6 +1860,135 @@ paths:
       summary: List the games of a publisher
       tags:
       - games
+  /receipts:
+    get:
+      description: Customers get their own receipts; the userId filter is ignored
+        for them. Administrators get all receipts. Every receipt includes its items.
+        from and to are issue dates in UTC and both are inclusive; from must not be
+        after to. Sorted by issue time, oldest first, by default; use order=desc for
+        the newest first. Receipts are issued by OGS when an order is paid or a refund
+        is approved and are never changed or deleted.
+      parameters:
+      - description: Only receipts of this user (administrators only)
+        in: query
+        minimum: 1
+        name: userId
+        type: integer
+      - description: Only receipts of this order
+        in: query
+        minimum: 1
+        name: orderId
+        type: integer
+      - description: Only receipts of this kind
+        enum:
+        - purchase
+        - refund
+        in: query
+        name: kind
+        type: string
+      - description: Issued on or after this date (YYYY-MM-DD)
+        format: date
+        in: query
+        name: from
+        type: string
+      - description: Issued on or before this date (YYYY-MM-DD)
+        format: date
+        in: query
+        name: to
+        type: string
+      - default: 20
+        description: Number of receipts to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of receipts to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: issuedAt
+        description: Field to order by
+        enum:
+        - id
+        - number
+        - issuedAt
+        - total
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ReceiptListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List receipts
+      tags:
+      - receipts
+  /receipts/{receiptId}:
+    get:
+      description: Customers can only get their own receipts; administrators can get
+        any receipt. Includes the receipt's items.
+      parameters:
+      - description: Receipt ID
+        in: path
+        name: receiptId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ReceiptResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a receipt
+      tags:
+      - receipts
   /register:
     post:
       consumes:

@@ -1658,6 +1658,188 @@ const docTemplate = `{
                 }
             }
         },
+        "/receipts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers get their own receipts; the userId filter is ignored for them. Administrators get all receipts. Every receipt includes its items. from and to are issue dates in UTC and both are inclusive; from must not be after to. Sorted by issue time, oldest first, by default; use order=desc for the newest first. Receipts are issued by OGS when an order is paid or a refund is approved and are never changed or deleted.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "receipts"
+                ],
+                "summary": "List receipts",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Only receipts of this user (administrators only)",
+                        "name": "userId",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Only receipts of this order",
+                        "name": "orderId",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "purchase",
+                            "refund"
+                        ],
+                        "type": "string",
+                        "description": "Only receipts of this kind",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Issued on or after this date (YYYY-MM-DD)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Issued on or before this date (YYYY-MM-DD)",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Number of receipts to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of receipts to skip",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "id",
+                            "number",
+                            "issuedAt",
+                            "total"
+                        ],
+                        "type": "string",
+                        "default": "issuedAt",
+                        "description": "Field to order by",
+                        "name": "orderBy",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "asc",
+                        "description": "Sort direction",
+                        "name": "order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ReceiptListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/receipts/{receiptId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers can only get their own receipts; administrators can get any receipt. Includes the receipt's items.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "receipts"
+                ],
+                "summary": "Get a receipt",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Receipt ID",
+                        "name": "receiptId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ReceiptResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/register": {
             "post": {
                 "description": "Creates a new account with the customer role. E-mail addresses are unique and stored in lower case.",
@@ -2769,6 +2951,137 @@ const docTemplate = `{
                 "website": {
                     "type": "string",
                     "example": "https://www.valvesoftware.com"
+                }
+            }
+        },
+        "ReceiptItemResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 1999
+                },
+                "gameTitle": {
+                    "type": "string",
+                    "example": "Portal 2"
+                },
+                "orderItemId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "publisherName": {
+                    "type": "string",
+                    "example": "Valve"
+                }
+            }
+        },
+        "ReceiptListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ReceiptResponse"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "ReceiptResponse": {
+            "type": "object",
+            "properties": {
+                "billingCountry": {
+                    "type": "string",
+                    "example": "BG"
+                },
+                "billingEmail": {
+                    "type": "string",
+                    "example": "jane.doe@example.com"
+                },
+                "billingName": {
+                    "type": "string",
+                    "example": "Jane Doe"
+                },
+                "cardBrand": {
+                    "type": "string",
+                    "example": "visa"
+                },
+                "cardLast4": {
+                    "type": "string",
+                    "example": "4242"
+                },
+                "currency": {
+                    "type": "string",
+                    "example": "EUR"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "issuedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:05:00Z"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ReceiptItemResponse"
+                    }
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "purchase",
+                        "refund"
+                    ],
+                    "example": "purchase"
+                },
+                "number": {
+                    "type": "string",
+                    "example": "OGS-000123"
+                },
+                "orderId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "paymentMethod": {
+                    "type": "string",
+                    "example": "card"
+                },
+                "refundRequestId": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "subtotal": {
+                    "type": "integer",
+                    "example": 1666
+                },
+                "taxAmount": {
+                    "type": "integer",
+                    "example": 333
+                },
+                "taxRate": {
+                    "type": "integer",
+                    "example": 2000
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 1999
+                },
+                "userId": {
+                    "type": "integer",
+                    "example": 2
                 }
             }
         },
