@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	hideThreshold = 0.8
+	HideThreshold = 0.8
 	flagThreshold = 0.3
 
 	decisionApprove = "approve"
@@ -197,7 +197,7 @@ func (s *Service) assess(ctx context.Context, gameTitle, text string) verdict {
 	sentiment := answers.Scores[sentimentQuestion].Score
 	status, outcome := StatusPublished, ai.OutcomeAuto
 	switch {
-	case abuse >= hideThreshold:
+	case abuse >= HideThreshold:
 		status = StatusHidden
 	case abuse >= flagThreshold:
 		status, outcome = StatusFlagged, ai.OutcomeEscalated
