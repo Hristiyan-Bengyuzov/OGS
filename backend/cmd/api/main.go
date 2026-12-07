@@ -7,6 +7,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"ogs/internal/dashboard"
+	dashboardrepo "ogs/internal/dashboard/repository"
 	"ogs/internal/game"
 	gamerepo "ogs/internal/game/repository"
 	"ogs/internal/genre"
@@ -15,6 +17,7 @@ import (
 	guiderepo "ogs/internal/guide/repository"
 	"ogs/internal/infrastructure/config"
 	"ogs/internal/infrastructure/database"
+	"ogs/internal/infrastructure/eventhub"
 	"ogs/internal/infrastructure/httpserver"
 	"ogs/internal/infrastructure/jev"
 	"ogs/internal/infrastructure/logger"
@@ -93,6 +96,10 @@ func run() error {
 		slog.Warn("TYPESAFE_API_KEY is not set, AI features are turned off")
 	}
 
+	hub := eventhub.New()
+	context.AfterFunc(ctx, hub.Close)
+	events := dashboard.NewService(dashboardrepo.NewPostgres(db), hub)
+
 	payments := payment.NewStripe(cfg.Stripe)
 	games := gamerepo.NewPostgres(db)
 	genres := genrerepo.NewPostgres(db)
@@ -100,14 +107,15 @@ func run() error {
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
 	privateFiles := objectstore.NewPrivateBucket(minioClient, cfg.Storage)
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
+		Dashboard:  dashboard.NewHandler(events),
 		Genres:     genre.NewHandler(genre.NewService(genres)),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
 		Guides:     guide.NewHandler(guide.NewService(guiderepo.NewPostgres(db), games, publicFiles)),
 		Games:      game.NewHandler(game.NewService(games, publishers, genres, judge, publicFiles, privateFiles)),
 		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payments, cfg.VATRate)),
 		Receipts:   receipt.NewHandler(receipt.NewService(receiptrepo.NewPostgres(db))),
-		Refunds:    refund.NewHandler(refund.NewService(refundrepo.NewPostgres(db), payments, judge)),
-		Reviews:    review.NewHandler(review.NewService(reviewrepo.NewPostgres(db), games, judge)),
+		Refunds:    refund.NewHandler(refund.NewService(refundrepo.NewPostgres(db), payments, judge, events)),
+		Reviews:    review.NewHandler(review.NewService(reviewrepo.NewPostgres(db), games, judge, events)),
 		Library:    library.NewHandler(library.NewService(libraryrepo.NewPostgres(db), publicFiles, privateFiles)),
 		Users:      user.NewHandler(users),
 	})

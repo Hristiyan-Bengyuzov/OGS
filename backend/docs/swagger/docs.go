@@ -15,6 +15,49 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/admin/events": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Administrators only. A Server-Sent Events stream (text/event-stream) that stays open. Send the token in the Authorization header, so read it with fetch or an SSE client that supports headers, not with the browser's EventSource. The first event is stats; after that every change sends its own event followed by a new stats event. Events: review.queued (a review was flagged or hidden by Jev or by policy, when it is written or its text is edited; data is a ModerationReviewResponse), review.moderated (an administrator approved or hid a review; ModerationReviewResponse), refund.requested (a new refund request with its automatic decision, approved or pending; RefundResponse), refund.decided (an administrator approved or rejected a refund request; RefundResponse), stats (DashboardStatsResponse). automaticShare and changedShare are 0 to 1 and null when there is nothing to divide by. A comment line is sent every 25 seconds to keep the connection open. Events are not stored: after reconnecting, load the queues again with GET /admin/moderation and GET /refunds.",
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "dashboard"
+                ],
+                "summary": "Stream dashboard events",
+                "responses": {
+                    "200": {
+                        "description": "Event stream; the schema is the data of the stats event",
+                        "schema": {
+                            "$ref": "#/definitions/DashboardStatsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/moderation": {
             "get": {
                 "security": [
@@ -4308,6 +4351,67 @@ const docTemplate = `{
                         "administrator"
                     ],
                     "example": "administrator"
+                }
+            }
+        },
+        "DashboardRefundStats": {
+            "type": "object",
+            "properties": {
+                "automatic": {
+                    "type": "integer",
+                    "example": 8
+                },
+                "automaticShare": {
+                    "type": "number",
+                    "example": 0.6667
+                },
+                "pending": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "requests": {
+                    "type": "integer",
+                    "example": 12
+                }
+            }
+        },
+        "DashboardReviewStats": {
+            "type": "object",
+            "properties": {
+                "automatic": {
+                    "type": "integer",
+                    "example": 30
+                },
+                "automaticShare": {
+                    "type": "number",
+                    "example": 0.75
+                },
+                "awaitingModeration": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "changedByAdministrator": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "changedShare": {
+                    "type": "number",
+                    "example": 0.1
+                },
+                "checked": {
+                    "type": "integer",
+                    "example": 40
+                }
+            }
+        },
+        "DashboardStatsResponse": {
+            "type": "object",
+            "properties": {
+                "refunds": {
+                    "$ref": "#/definitions/DashboardRefundStats"
+                },
+                "reviews": {
+                    "$ref": "#/definitions/DashboardReviewStats"
                 }
             }
         },
