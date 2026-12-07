@@ -42,6 +42,25 @@ func toResponse(g *Game, coverURL func(key string) string) dto.GameResponse {
 	}
 }
 
+func toSuggestionsResponse(gameID uint, s *GenreSuggestions) dto.GenreSuggestionsResponse {
+	items := make([]dto.GenreSuggestionResponse, len(s.Items))
+	for i, item := range s.Items {
+		items[i] = dto.GenreSuggestionResponse{
+			GenreID:     item.Genre.ID,
+			Name:        item.Genre.Name,
+			Probability: item.Probability,
+			Suggested:   item.Suggested,
+			Assigned:    item.Assigned,
+		}
+	}
+	return dto.GenreSuggestionsResponse{
+		GameID:      gameID,
+		Available:   s.Available,
+		Threshold:   suggestThreshold,
+		Suggestions: items,
+	}
+}
+
 func toListResponse(page crud.Page[Game], opts crud.ListOptions, coverURL func(key string) string) dto.GameListResponse {
 	items := make([]dto.GameResponse, len(page.Items))
 	for i := range page.Items {
