@@ -107,6 +107,7 @@ func run() error {
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
 	privateFiles := objectstore.NewPrivateBucket(minioClient, cfg.Storage)
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
+		Dashboard:  dashboard.NewHandler(events),
 		Genres:     genre.NewHandler(genre.NewService(genres)),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
 		Guides:     guide.NewHandler(guide.NewService(guiderepo.NewPostgres(db), games, publicFiles)),
