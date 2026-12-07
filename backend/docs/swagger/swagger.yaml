@@ -261,6 +261,40 @@ definitions:
         example: "2026-11-08T12:00:00Z"
         type: string
     type: object
+  GenreSuggestionResponse:
+    properties:
+      assigned:
+        example: false
+        type: boolean
+      genreId:
+        example: 2
+        type: integer
+      name:
+        example: Puzzle
+        type: string
+      probability:
+        example: 0.93
+        type: number
+      suggested:
+        example: true
+        type: boolean
+    type: object
+  GenreSuggestionsResponse:
+    properties:
+      available:
+        example: true
+        type: boolean
+      gameId:
+        example: 1
+        type: integer
+      suggestions:
+        items:
+          $ref: '#/definitions/GenreSuggestionResponse'
+        type: array
+      threshold:
+        example: 0.5
+        type: number
+    type: object
   LibraryEntryResponse:
     properties:
       acquiredAt:
@@ -1058,6 +1092,52 @@ paths:
       security:
       - BearerAuth: []
       summary: Upload the game file
+      tags:
+      - games
+  /games/{gameId}/suggest-genres:
+    post:
+      description: 'Administrators only. Jev reads the title and description of the
+        game and gives every genre the probability that the game belongs to it, most
+        likely first. Genres with a probability of at least threshold are suggested;
+        assigned tells whether the game already has the genre. Nothing is saved: send
+        the chosen genreIds with PUT /games/{gameId}. When Jev cannot be reached or
+        is not configured, available is false and suggestions is empty.'
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GenreSuggestionsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: The game has no description
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Suggest genres for a game
       tags:
       - games
   /genres:
