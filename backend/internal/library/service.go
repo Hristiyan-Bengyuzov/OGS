@@ -53,7 +53,7 @@ func (s *Service) Download(ctx context.Context, actor auth.Identity, gameID uint
 	if err != nil {
 		return nil, err
 	}
-	if count {
+	if count || e.DownloadCount == 0 {
 		if err := s.repo.CountDownload(ctx, e.ID); err != nil {
 			body.Close()
 			return nil, err
