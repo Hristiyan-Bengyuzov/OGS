@@ -94,6 +94,28 @@ definitions:
     required:
     - name
     type: object
+  CreateRefundRequest:
+    properties:
+      description:
+        example: The game crashes every time I start the second chapter.
+        maxLength: 2000
+        type: string
+      orderItemId:
+        example: 1
+        type: integer
+      reason:
+        enum:
+        - technical_problem
+        - not_as_described
+        - accidental_purchase
+        - other
+        example: technical_problem
+        type: string
+    required:
+    - description
+    - orderItemId
+    - reason
+    type: object
   CreateReviewRequest:
     properties:
       rating:
@@ -140,6 +162,17 @@ definitions:
     - lastName
     - password
     - role
+    type: object
+  DecideRefundRequest:
+    properties:
+      decision:
+        enum:
+        - approve
+        - reject
+        example: approve
+        type: string
+    required:
+    - decision
     type: object
   ErrorResponse:
     properties:
@@ -705,6 +738,131 @@ definitions:
       total:
         example: 1999
         type: integer
+      userId:
+        example: 2
+        type: integer
+    type: object
+  RefundAnalysis:
+    properties:
+      abuseProbability:
+        example: 0.35
+        type: number
+      outcome:
+        enum:
+        - auto
+        - escalated
+        example: escalated
+        type: string
+      reasonCategory:
+        example: technical_problem
+        type: string
+      reasonProbability:
+        example: 0.93
+        type: number
+    type: object
+  RefundCustomer:
+    properties:
+      approvedRefunds:
+        example: 2
+        type: integer
+      downloadCount:
+        example: 1
+        type: integer
+      paidAt:
+        example: "2026-11-01T12:00:00Z"
+        type: string
+      pendingRefunds:
+        example: 1
+        type: integer
+      rejectedRefunds:
+        example: 0
+        type: integer
+    type: object
+  RefundGame:
+    properties:
+      id:
+        example: 1
+        type: integer
+      title:
+        example: Portal 2
+        type: string
+    type: object
+  RefundListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/RefundResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  RefundResponse:
+    properties:
+      amount:
+        example: 1999
+        type: integer
+      analysis:
+        $ref: '#/definitions/RefundAnalysis'
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      currency:
+        example: EUR
+        type: string
+      customer:
+        $ref: '#/definitions/RefundCustomer'
+      decidedAt:
+        example: "2026-11-08T13:00:00Z"
+        type: string
+      decidedById:
+        example: 1
+        type: integer
+      decisionSource:
+        enum:
+        - policy
+        - ai
+        - admin
+        example: admin
+        type: string
+      description:
+        example: The game crashes every time I start the second chapter.
+        type: string
+      game:
+        $ref: '#/definitions/RefundGame'
+      id:
+        example: 1
+        type: integer
+      orderId:
+        example: 1
+        type: integer
+      orderItemId:
+        example: 1
+        type: integer
+      reason:
+        enum:
+        - technical_problem
+        - not_as_described
+        - accidental_purchase
+        - other
+        example: technical_problem
+        type: string
+      status:
+        enum:
+        - pending
+        - approved
+        - rejected
+        example: pending
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
       userId:
         example: 2
         type: integer
@@ -2495,6 +2653,218 @@ paths:
       summary: Get a receipt
       tags:
       - receipts
+  /refunds:
+    get:
+      description: Customers get their own refund requests; the userId filter is ignored
+        for them. Administrators get all of them, with the AI result in analysis.
+        customer is null in lists. Sorted by creation time, oldest first, by default.
+      parameters:
+      - description: Only requests of this user (administrators only)
+        in: query
+        minimum: 1
+        name: userId
+        type: integer
+      - description: Only requests with this status
+        enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      - default: 20
+        description: Number of requests to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of requests to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: createdAt
+        description: Field to order by
+        enum:
+        - id
+        - status
+        - createdAt
+        - decidedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/RefundListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List refund requests
+      tags:
+      - refunds
+    post:
+      consumes:
+      - application/json
+      description: 'Customers only, once per order item. A game that was never downloaded
+        is refunded automatically within 14 days of the payment. Other requests are
+        checked by AI: clear cases within the 14 days are refunded automatically,
+        the rest stay pending for an administrator. The response contains the decision.
+        An approved refund returns the money through Stripe, removes the game from
+        the library and issues a refund receipt.'
+      parameters:
+      - description: Refund request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateRefundRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/RefundResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Already requested, not paid, or the game was free
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Request a refund
+      tags:
+      - refunds
+  /refunds/{refundId}:
+    get:
+      description: Customers can only get their own requests. Administrators can get
+        any request, with the AI result in analysis and the download count, payment
+        date and refund history in customer; both are null for customers.
+      parameters:
+      - description: Refund request ID
+        in: path
+        name: refundId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/RefundResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a refund request
+      tags:
+      - refunds
+    put:
+      consumes:
+      - application/json
+      description: Administrators only, for pending requests. approve returns the
+        money through Stripe, removes the game from the library and issues a refund
+        receipt; if Stripe fails, the request stays pending and can be approved again
+        without paying twice.
+      parameters:
+      - description: Refund request ID
+        in: path
+        name: refundId
+        required: true
+        type: integer
+      - description: Decision
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/DecideRefundRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/RefundResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Already decided, or Stripe refused the refund
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Decide a refund request
+      tags:
+      - refunds
   /register:
     post:
       consumes:
