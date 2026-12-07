@@ -44,6 +44,43 @@ func toListResponse(reviews *GameReviews, opts crud.ListOptions, viewer auth.Ide
 	}
 }
 
+func toModerationResponse(rv *Review) dto.ModerationReviewResponse {
+	var outcome *string
+	if rv.Analysis.Outcome != nil {
+		o := string(*rv.Analysis.Outcome)
+		outcome = &o
+	}
+	return dto.ModerationReviewResponse{
+		ID:               rv.ID,
+		Game:             dto.ModerationGame{ID: rv.GameID, Title: rv.Game.Title},
+		Author:           dto.ReviewAuthor{ID: rv.UserID, Name: authorName(rv.User)},
+		Rating:           rv.Rating,
+		Text:             rv.Text,
+		Status:           string(rv.Status),
+		AbuseProbability: rv.Analysis.AbuseProbability,
+		SentimentScore:   rv.Analysis.SentimentScore,
+		Outcome:          outcome,
+		DecisionSource:   string(rv.DecisionSource),
+		ModeratedByID:    rv.ModeratedByID,
+		ModeratedAt:      rv.ModeratedAt,
+		CreatedAt:        rv.CreatedAt,
+		UpdatedAt:        rv.UpdatedAt,
+	}
+}
+
+func toModerationListResponse(page crud.Page[Review], opts crud.ListOptions) dto.ModerationListResponse {
+	items := make([]dto.ModerationReviewResponse, len(page.Items))
+	for i := range page.Items {
+		items[i] = toModerationResponse(&page.Items[i])
+	}
+	return dto.ModerationListResponse{
+		Items:  items,
+		Total:  page.Total,
+		Limit:  opts.Limit,
+		Offset: opts.Offset,
+	}
+}
+
 func authorName(u user.User) string {
 	if u.ID == 0 {
 		return deletedAuthor
