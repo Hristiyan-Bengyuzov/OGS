@@ -1291,7 +1291,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Customers only. Streams the game file after checking that the customer owns the game and it was not refunded. Each download that starts at the first byte adds one to downloadCount; resuming with a Range header (206 Partial Content) does not. The ETag is the file's SHA-256 checksum, so If-Range works for resuming.",
+                "description": "Customers only. Streams the game file after checking that the customer owns the game and it was not refunded. The first request and each download that starts at the first byte add one to downloadCount; resuming later with a Range header (206 Partial Content) does not. The ETag is the file's SHA-256 checksum, so If-Range works for resuming.",
                 "produces": [
                     "application/octet-stream"
                 ],
