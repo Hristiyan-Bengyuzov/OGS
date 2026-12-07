@@ -94,6 +94,21 @@ definitions:
     required:
     - name
     type: object
+  CreateReviewRequest:
+    properties:
+      rating:
+        example: 5
+        maximum: 5
+        minimum: 1
+        type: integer
+      text:
+        example: Clever puzzles and a great story. The co-op mode alone is worth it.
+        maxLength: 5000
+        type: string
+    required:
+    - rating
+    - text
+    type: object
   CreateUserRequest:
     properties:
       email:
@@ -625,6 +640,67 @@ definitions:
     - lastName
     - password
     type: object
+  ReviewAuthor:
+    properties:
+      id:
+        example: 2
+        type: integer
+      name:
+        example: Jane D.
+        type: string
+    type: object
+  ReviewListResponse:
+    properties:
+      averageRating:
+        example: 4.35
+        type: number
+      averageSentiment:
+        example: 3.12
+        type: number
+      items:
+        items:
+          $ref: '#/definitions/ReviewResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  ReviewResponse:
+    properties:
+      author:
+        $ref: '#/definitions/ReviewAuthor'
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      gameId:
+        example: 1
+        type: integer
+      id:
+        example: 1
+        type: integer
+      rating:
+        example: 5
+        type: integer
+      status:
+        enum:
+        - published
+        - flagged
+        - hidden
+        example: published
+        type: string
+      text:
+        example: Clever puzzles and a great story. The co-op mode alone is worth it.
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+    type: object
   UpdateGameRequest:
     properties:
       ageRating:
@@ -695,6 +771,21 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  UpdateReviewRequest:
+    properties:
+      rating:
+        example: 5
+        maximum: 5
+        minimum: 1
+        type: integer
+      text:
+        example: Clever puzzles and a great story. The co-op mode alone is worth it.
+        maxLength: 5000
+        type: string
+    required:
+    - rating
+    - text
     type: object
   UpdateUserRequest:
     properties:
@@ -1094,6 +1185,123 @@ paths:
       summary: Upload the game file
       tags:
       - games
+  /games/{gameId}/reviews:
+    get:
+      description: Returns a page of the game's visible reviews with the average rating
+        (1 to 5) and the average sentiment (0 very negative to 4 very positive) of
+        all of them. The averages are null when there is nothing to average. Hidden
+        reviews are left out. status is null except on the caller's own reviews and
+        for administrators. Sorted by creation time, oldest first, by default.
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      - default: 20
+        description: Number of reviews to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of reviews to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: createdAt
+        description: Field to order by
+        enum:
+        - id
+        - rating
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ReviewListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List reviews of a game
+      tags:
+      - reviews
+    post:
+      consumes:
+      - application/json
+      description: 'Customers who own the game only, one review per game. The text
+        is checked for abuse: a clean review is published, a clearly abusive one is
+        hidden, and an uncertain one is flagged (visible, but waiting for an administrator).
+        When the check is not available the review is flagged.'
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      - description: Review to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/ReviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Not a customer, or the customer does not own the game
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: The customer has already reviewed this game
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Review a game
+      tags:
+      - reviews
   /games/{gameId}/suggest-genres:
     post:
       description: 'Administrators only. Jev reads the title and description of the
@@ -2100,6 +2308,117 @@ paths:
       summary: Register
       tags:
       - auth
+  /reviews/{reviewId}:
+    delete:
+      description: The author or an administrator only.
+      parameters:
+      - description: Review ID
+        in: path
+        name: reviewId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a review
+      tags:
+      - reviews
+    get:
+      description: A hidden review is returned only to its author and to administrators.
+        status is null for everyone else.
+      parameters:
+      - description: Review ID
+        in: path
+        name: reviewId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ReviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a review
+      tags:
+      - reviews
+    put:
+      consumes:
+      - application/json
+      description: The author or an administrator only. Replaces the rating and the
+        text. A changed text is checked for abuse again and the author's review gets
+        a new status, except that a review hidden by an administrator stays hidden.
+        An administrator's edit never changes the status.
+      parameters:
+      - description: Review ID
+        in: path
+        name: reviewId
+        required: true
+        type: integer
+      - description: New review data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ReviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: The review was changed at the same time
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a review
+      tags:
+      - reviews
   /stripe/webhook:
     post:
       consumes:

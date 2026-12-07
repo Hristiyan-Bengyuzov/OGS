@@ -1,0 +1,24 @@
+package review
+
+import (
+	"context"
+	"time"
+
+	"ogs/internal/platform/crud"
+)
+
+type Summary struct {
+	AverageRating    *float64
+	AverageSentiment *float64
+}
+
+type Repository interface {
+	ListVisible(ctx context.Context, gameID uint, opts crud.ListOptions) (crud.Page[Review], error)
+	Summarize(ctx context.Context, gameID uint) (Summary, error)
+	GetByID(ctx context.Context, id uint) (*Review, error)
+	OwnsGame(ctx context.Context, userID, gameID uint) (bool, error)
+	HasReviewed(ctx context.Context, userID, gameID uint) (bool, error)
+	Create(ctx context.Context, rv *Review) error
+	UpdateUnchanged(ctx context.Context, rv *Review, readAt time.Time) error
+	Delete(ctx context.Context, id uint) error
+}

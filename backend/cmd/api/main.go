@@ -27,6 +27,8 @@ import (
 	publisherrepo "ogs/internal/publisher/repository"
 	"ogs/internal/receipt"
 	receiptrepo "ogs/internal/receipt/repository"
+	"ogs/internal/review"
+	reviewrepo "ogs/internal/review/repository"
 	"ogs/internal/user"
 	userrepo "ogs/internal/user/repository"
 )
@@ -87,6 +89,7 @@ func run() error {
 		slog.Warn("TYPESAFE_API_KEY is not set, AI features are turned off")
 	}
 
+	games := gamerepo.NewPostgres(db)
 	genres := genrerepo.NewPostgres(db)
 	publishers := publisherrepo.NewPostgres(db)
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
@@ -94,9 +97,10 @@ func run() error {
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
 		Genres:     genre.NewHandler(genre.NewService(genres)),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
-		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers, genres, judge, publicFiles, privateFiles)),
+		Games:      game.NewHandler(game.NewService(games, publishers, genres, judge, publicFiles, privateFiles)),
 		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payment.NewStripe(cfg.Stripe), cfg.VATRate)),
 		Receipts:   receipt.NewHandler(receipt.NewService(receiptrepo.NewPostgres(db))),
+		Reviews:    review.NewHandler(review.NewService(reviewrepo.NewPostgres(db), games, judge)),
 		Library:    library.NewHandler(library.NewService(libraryrepo.NewPostgres(db), publicFiles, privateFiles)),
 		Users:      user.NewHandler(users),
 	})

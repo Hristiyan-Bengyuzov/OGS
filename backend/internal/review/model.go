@@ -24,7 +24,7 @@ type Review struct {
 	Game           game.Game         `gorm:"foreignKey:GameID;constraint:OnDelete:CASCADE" json:"-"`
 	Rating         int               `gorm:"not null;check:rating BETWEEN 1 AND 5" json:"rating"`
 	Text           string            `gorm:"type:text;not null" json:"text"`
-	Status         Status            `Gorm:"type:varchar(20);not null;index" json:"status"`
+	Status         Status            `gorm:"type:varchar(20);not null;index" json:"status"`
 	Analysis       ai.ReviewAnalysis `gorm:"embedded;embeddedPrefix:ai_" json:"analysis"`
 	DecisionSource ai.DecisionSource `gorm:"type:varchar(20);not null" json:"decisionSource"`
 	ModeratedByID  *uint             `json:"moderatedById"`
