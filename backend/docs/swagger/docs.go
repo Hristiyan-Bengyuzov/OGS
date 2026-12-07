@@ -2240,6 +2240,309 @@ const docTemplate = `{
                 }
             }
         },
+        "/refunds": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers get their own refund requests; the userId filter is ignored for them. Administrators get all of them, with the AI result in analysis. customer is null in lists. Sorted by creation time, oldest first, by default.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "refunds"
+                ],
+                "summary": "List refund requests",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Only requests of this user (administrators only)",
+                        "name": "userId",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "description": "Only requests with this status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Number of requests to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of requests to skip",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "id",
+                            "status",
+                            "createdAt",
+                            "decidedAt"
+                        ],
+                        "type": "string",
+                        "default": "createdAt",
+                        "description": "Field to order by",
+                        "name": "orderBy",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "asc",
+                        "description": "Sort direction",
+                        "name": "order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/RefundListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers only, once per order item. A game that was never downloaded is refunded automatically within 14 days of the payment. Other requests are checked by AI: clear cases within the 14 days are refunded automatically, the rest stay pending for an administrator. The response contains the decision. An approved refund returns the money through Stripe, removes the game from the library and issues a refund receipt.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "refunds"
+                ],
+                "summary": "Request a refund",
+                "parameters": [
+                    {
+                        "description": "Refund request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CreateRefundRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/RefundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Already requested, not paid, or the game was free",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/refunds/{refundId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers can only get their own requests. Administrators can get any request, with the AI result in analysis and the download count, payment date and refund history in customer; both are null for customers.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "refunds"
+                ],
+                "summary": "Get a refund request",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Refund request ID",
+                        "name": "refundId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/RefundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Administrators only, for pending requests. approve returns the money through Stripe, removes the game from the library and issues a refund receipt; if Stripe fails, the request stays pending and can be approved again without paying twice.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "refunds"
+                ],
+                "summary": "Decide a refund request",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Refund request ID",
+                        "name": "refundId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Decision",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DecideRefundRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/RefundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Already decided, or Stripe refused the refund",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/register": {
             "post": {
                 "description": "Creates a new account with the customer role. E-mail addresses are unique and stored in lower case.",
@@ -2991,6 +3294,35 @@ const docTemplate = `{
                 }
             }
         },
+        "CreateRefundRequest": {
+            "type": "object",
+            "required": [
+                "description",
+                "orderItemId",
+                "reason"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "The game crashes every time I start the second chapter."
+                },
+                "orderItemId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "technical_problem",
+                        "not_as_described",
+                        "accidental_purchase",
+                        "other"
+                    ],
+                    "example": "technical_problem"
+                }
+            }
+        },
         "CreateReviewRequest": {
             "type": "object",
             "required": [
@@ -3049,6 +3381,22 @@ const docTemplate = `{
                         "administrator"
                     ],
                     "example": "administrator"
+                }
+            }
+        },
+        "DecideRefundRequest": {
+            "type": "object",
+            "required": [
+                "decision"
+            ],
+            "properties": {
+                "decision": {
+                    "type": "string",
+                    "enum": [
+                        "approve",
+                        "reject"
+                    ],
+                    "example": "approve"
                 }
             }
         },
@@ -3841,6 +4189,178 @@ const docTemplate = `{
                 "total": {
                     "type": "integer",
                     "example": 1999
+                },
+                "userId": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
+        "RefundAnalysis": {
+            "type": "object",
+            "properties": {
+                "abuseProbability": {
+                    "type": "number",
+                    "example": 0.35
+                },
+                "outcome": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "escalated"
+                    ],
+                    "example": "escalated"
+                },
+                "reasonCategory": {
+                    "type": "string",
+                    "example": "technical_problem"
+                },
+                "reasonProbability": {
+                    "type": "number",
+                    "example": 0.93
+                }
+            }
+        },
+        "RefundCustomer": {
+            "type": "object",
+            "properties": {
+                "approvedRefunds": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "downloadCount": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "paidAt": {
+                    "type": "string",
+                    "example": "2026-11-01T12:00:00Z"
+                },
+                "pendingRefunds": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "rejectedRefunds": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "RefundGame": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Portal 2"
+                }
+            }
+        },
+        "RefundListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/RefundResponse"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "RefundResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer",
+                    "example": 1999
+                },
+                "analysis": {
+                    "$ref": "#/definitions/RefundAnalysis"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "currency": {
+                    "type": "string",
+                    "example": "EUR"
+                },
+                "customer": {
+                    "$ref": "#/definitions/RefundCustomer"
+                },
+                "decidedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T13:00:00Z"
+                },
+                "decidedById": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "decisionSource": {
+                    "type": "string",
+                    "enum": [
+                        "policy",
+                        "ai",
+                        "admin"
+                    ],
+                    "example": "admin"
+                },
+                "description": {
+                    "type": "string",
+                    "example": "The game crashes every time I start the second chapter."
+                },
+                "game": {
+                    "$ref": "#/definitions/RefundGame"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "orderId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "orderItemId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "technical_problem",
+                        "not_as_described",
+                        "accidental_purchase",
+                        "other"
+                    ],
+                    "example": "technical_problem"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "approved",
+                        "rejected"
+                    ],
+                    "example": "pending"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
                 },
                 "userId": {
                     "type": "integer",

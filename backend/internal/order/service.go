@@ -253,7 +253,7 @@ func (s *Service) purchase(o *Order, u *user.User, paid PaidSession) Purchase {
 	if paid.PaymentIntentID != "" {
 		intentID = &paid.PaymentIntentID
 	}
-	subtotal, tax := splitVAT(o.TotalAmount, s.vatRate)
+	subtotal, tax := SplitVAT(o.TotalAmount, s.vatRate)
 	return Purchase{
 		PaymentIntentID: intentID,
 		BillingName:     truncate(name, maxBillingNameLength),
@@ -268,7 +268,7 @@ func (s *Service) purchase(o *Order, u *user.User, paid PaidSession) Purchase {
 	}
 }
 
-func splitVAT(total int64, rate int) (subtotal, tax int64) {
+func SplitVAT(total int64, rate int) (subtotal, tax int64) {
 	divisor := int64(10000 + rate)
 	subtotal = (total*10000*2 + divisor) / (2 * divisor)
 	return subtotal, total - subtotal

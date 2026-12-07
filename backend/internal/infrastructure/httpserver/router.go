@@ -11,6 +11,7 @@ import (
 	"ogs/internal/platform/httpx"
 	"ogs/internal/publisher"
 	"ogs/internal/receipt"
+	"ogs/internal/refund"
 	"ogs/internal/review"
 	"ogs/internal/user"
 
@@ -26,6 +27,7 @@ type Handlers struct {
 	Orders     *order.Handler
 	Publishers *publisher.Handler
 	Receipts   *receipt.Handler
+	Refunds    *refund.Handler
 	Reviews    *review.Handler
 	Users      *user.Handler
 }
@@ -58,6 +60,7 @@ func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Ha
 		h.Orders.WebhookRoutes(r)
 		r.Mount("/orders", h.Orders.Routes())
 		r.Mount("/receipts", h.Receipts.Routes())
+		r.Mount("/refunds", h.Refunds.Routes())
 		r.Mount("/library", h.Library.Routes())
 	})
 	return r
