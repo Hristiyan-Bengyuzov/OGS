@@ -31,6 +31,7 @@ func (h *Handler) Routes() chi.Router {
 		r.Delete("/{gameId}", h.delete)
 		r.Put("/{gameId}/cover", h.uploadCover)
 		r.Put("/{gameId}/file", h.uploadFile)
+		r.Post("/{gameId}/suggest-genres", h.suggestGenres)
 	})
 	return r
 }
@@ -284,6 +285,34 @@ func (h *Handler) uploadFile(w http.ResponseWriter, r *http.Request) {
 
 	g, err := h.service.SetFile(r.Context(), id, storage.Upload{Body: f, FileName: f.Name, Size: -1, ContentType: f.ContentType})
 	h.respondUpload(w, r, g, err)
+}
+
+// @Summary      Suggest genres for a game
+// @Description  Administrators only. Jev reads the title and description of the game and gives every genre the probability that the game belongs to it, most likely first. Genres with a probability of at least threshold are suggested; assigned tells whether the game already has the genre. Nothing is saved: send the chosen genreIds with PUT /games/{gameId}. When Jev cannot be reached or is not configured, available is false and suggestions is empty.
+// @Tags         games
+// @Produce      json
+// @Security     BearerAuth
+// @Param        gameId  path      int  true  "Game ID"
+// @Success      200     {object}  dto.GenreSuggestionsResponse
+// @Failure      400     {object}  httpx.ErrorResponse
+// @Failure      401     {object}  httpx.ErrorResponse
+// @Failure      403     {object}  httpx.ErrorResponse
+// @Failure      404     {object}  httpx.ErrorResponse
+// @Failure      409     {object}  httpx.ErrorResponse  "The game has no description"
+// @Router       /games/{gameId}/suggest-genres [post]
+func (h *Handler) suggestGenres(w http.ResponseWriter, r *http.Request) {
+	id, err := httpx.ParamID(r, "gameId")
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
+	s, err := h.service.SuggestGenres(r.Context(), id)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toSuggestionsResponse(id, s))
 }
 
 func (h *Handler) uploadTarget(w http.ResponseWriter, r *http.Request) (uint, bool) {

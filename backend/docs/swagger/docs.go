@@ -487,6 +487,70 @@ const docTemplate = `{
                 }
             }
         },
+        "/games/{gameId}/suggest-genres": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Administrators only. Jev reads the title and description of the game and gives every genre the probability that the game belongs to it, most likely first. Genres with a probability of at least threshold are suggested; assigned tells whether the game already has the genre. Nothing is saved: send the chosen genreIds with PUT /games/{gameId}. When Jev cannot be reached or is not configured, available is false and suggestions is empty.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "games"
+                ],
+                "summary": "Suggest genres for a game",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Game ID",
+                        "name": "gameId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GenreSuggestionsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "The game has no description",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/genres": {
             "get": {
                 "description": "Returns a page of genres. Sorted by name by default.",
@@ -2655,6 +2719,54 @@ const docTemplate = `{
                 "updatedAt": {
                     "type": "string",
                     "example": "2026-11-08T12:00:00Z"
+                }
+            }
+        },
+        "GenreSuggestionResponse": {
+            "type": "object",
+            "properties": {
+                "assigned": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "genreId": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Puzzle"
+                },
+                "probability": {
+                    "type": "number",
+                    "example": 0.93
+                },
+                "suggested": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "GenreSuggestionsResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "gameId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "suggestions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/GenreSuggestionResponse"
+                    }
+                },
+                "threshold": {
+                    "type": "number",
+                    "example": 0.5
                 }
             }
         },

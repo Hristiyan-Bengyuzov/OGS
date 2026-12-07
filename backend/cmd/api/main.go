@@ -14,6 +14,7 @@ import (
 	"ogs/internal/infrastructure/config"
 	"ogs/internal/infrastructure/database"
 	"ogs/internal/infrastructure/httpserver"
+	"ogs/internal/infrastructure/jev"
 	"ogs/internal/infrastructure/logger"
 	"ogs/internal/infrastructure/objectstore"
 	"ogs/internal/infrastructure/payment"
@@ -81,13 +82,19 @@ func run() error {
 	userRepo := userrepo.NewPostgres(db)
 	users := user.NewService(userRepo, tokens)
 
+	judge := jev.New(cfg.Jev)
+	if !judge.Configured() {
+		slog.Warn("TYPESAFE_API_KEY is not set, AI features are turned off")
+	}
+
+	genres := genrerepo.NewPostgres(db)
 	publishers := publisherrepo.NewPostgres(db)
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
 	privateFiles := objectstore.NewPrivateBucket(minioClient, cfg.Storage)
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
-		Genres:     genre.NewHandler(genre.NewService(genrerepo.NewPostgres(db))),
+		Genres:     genre.NewHandler(genre.NewService(genres)),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
-		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers, publicFiles, privateFiles)),
+		Games:      game.NewHandler(game.NewService(gamerepo.NewPostgres(db), publishers, genres, judge, publicFiles, privateFiles)),
 		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payment.NewStripe(cfg.Stripe), cfg.VATRate)),
 		Receipts:   receipt.NewHandler(receipt.NewService(receiptrepo.NewPostgres(db))),
 		Library:    library.NewHandler(library.NewService(libraryrepo.NewPostgres(db), publicFiles, privateFiles)),

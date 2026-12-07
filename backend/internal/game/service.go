@@ -1,6 +1,7 @@
 package game
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -10,11 +11,14 @@ import (
 	"io"
 	"log/slog"
 	"path"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"ogs/internal/ai"
 	"ogs/internal/game/dto"
+	"ogs/internal/genre"
 	"ogs/internal/platform/apperr"
 	"ogs/internal/platform/crud"
 	"ogs/internal/publisher"
@@ -33,6 +37,8 @@ const (
 
 	maxKeyNameBytes = 100
 	maxKeyExtBytes  = 16
+
+	suggestThreshold = 0.5
 )
 
 var coverExtensions = map[string]string{
@@ -45,15 +51,38 @@ type Publishers interface {
 	GetByID(ctx context.Context, id uint) (*publisher.Publisher, error)
 }
 
+type Genres interface {
+	List(ctx context.Context, opts crud.ListOptions) (crud.Page[genre.Genre], error)
+}
+
+type GenreSuggestion struct {
+	Genre       genre.Genre
+	Probability float64
+	Suggested   bool
+	Assigned    bool
+}
+
+type GenreSuggestions struct {
+	Available bool
+	Items     []GenreSuggestion
+}
+
+type suggestionState struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
 type Service struct {
 	repo       Repository
 	publishers Publishers
+	genres     Genres
+	judge      ai.Judge
 	covers     storage.PublicStore
 	files      storage.Store
 }
 
-func NewService(repo Repository, publishers Publishers, covers storage.PublicStore, files storage.Store) *Service {
-	return &Service{repo: repo, publishers: publishers, covers: covers, files: files}
+func NewService(repo Repository, publishers Publishers, genres Genres, judge ai.Judge, covers storage.PublicStore, files storage.Store) *Service {
+	return &Service{repo: repo, publishers: publishers, genres: genres, judge: judge, covers: covers, files: files}
 }
 
 func (s *Service) CoverURL(key string) string {
@@ -176,6 +205,59 @@ func (s *Service) SetFile(ctx context.Context, gameID uint, up storage.Upload) (
 	return g, nil
 }
 
+func (s *Service) SuggestGenres(ctx context.Context, gameID uint) (*GenreSuggestions, error) {
+	g, err := s.repo.GetByID(ctx, gameID)
+	if err != nil {
+		return nil, err
+	}
+	if g.Description == "" {
+		return nil, ErrNoDescription
+	}
+	genres, err := s.genres.List(ctx, crud.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	result := &GenreSuggestions{Available: true, Items: []GenreSuggestion{}}
+	if len(genres.Items) == 0 {
+		return result, nil
+	}
+
+	questions := ai.Questions{Nouls: make(map[string]ai.Noul, len(genres.Items))}
+	for _, gn := range genres.Items {
+		questions.Nouls[genreQuestion(gn.ID)] = ai.Noul{
+			Instructions: fmt.Sprintf("The game belongs to the %q genre", gn.Name),
+		}
+	}
+	answers, err := s.judge.Ask(ctx, suggestionState{Title: g.Title, Description: g.Description}, questions)
+	if err != nil {
+		level := slog.LevelError
+		if errors.Is(err, ai.ErrUnavailable) {
+			level = slog.LevelWarn
+		}
+		slog.Log(ctx, level, "no genre suggestions from jev", "game", gameID, "error", err)
+		result.Available = false
+		return result, nil
+	}
+
+	assigned := make(map[uint]bool, len(g.Genres))
+	for _, gn := range g.Genres {
+		assigned[gn.ID] = true
+	}
+	for _, gn := range genres.Items {
+		p := answers.Nouls[genreQuestion(gn.ID)]
+		result.Items = append(result.Items, GenreSuggestion{
+			Genre:       gn,
+			Probability: p,
+			Suggested:   p >= suggestThreshold,
+			Assigned:    assigned[gn.ID],
+		})
+	}
+	slices.SortStableFunc(result.Items, func(a, b GenreSuggestion) int {
+		return cmp.Compare(b.Probability, a.Probability)
+	})
+	return result, nil
+}
+
 func (s *Service) apply(ctx context.Context, g *Game, in dto.GameFields) error {
 	releaseDate, err := time.Parse(dateLayout, in.ReleaseDate)
 	if err != nil {
@@ -226,6 +308,10 @@ func deleteObject(ctx context.Context, store storage.Store, key string) {
 	if err := store.Delete(context.WithoutCancel(ctx), key); err != nil {
 		slog.WarnContext(ctx, "delete stored object", "key", key, "error", err)
 	}
+}
+
+func genreQuestion(id uint) string {
+	return fmt.Sprintf("genre_%d", id)
 }
 
 func randomName() string {
