@@ -36,6 +36,21 @@ type GameGenre struct {
 	Name string `json:"name" example:"Puzzle"`
 } // @name GameGenre
 
+type GenreSuggestionResponse struct {
+	GenreID     uint    `json:"genreId" example:"2"`
+	Name        string  `json:"name" example:"Puzzle"`
+	Probability float64 `json:"probability" example:"0.93"`
+	Suggested   bool    `json:"suggested" example:"true"`
+	Assigned    bool    `json:"assigned" example:"false"`
+} // @name GenreSuggestionResponse
+
+type GenreSuggestionsResponse struct {
+	GameID      uint                      `json:"gameId" example:"1"`
+	Available   bool                      `json:"available" example:"true"`
+	Threshold   float64                   `json:"threshold" example:"0.5"`
+	Suggestions []GenreSuggestionResponse `json:"suggestions"`
+} // @name GenreSuggestionsResponse
+
 type GameListResponse struct {
 	Items  []GameResponse `json:"items"`
 	Total  int64          `json:"total" example:"42"`
