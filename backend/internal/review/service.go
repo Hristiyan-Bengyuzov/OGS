@@ -17,6 +17,9 @@ const (
 	HideThreshold = 0.8
 	flagThreshold = 0.3
 
+	EventQueued    = "review.queued"
+	EventModerated = "review.moderated"
+
 	decisionApprove = "approve"
 
 	abuseQuestion     = "abusive"
@@ -39,6 +42,10 @@ type Games interface {
 	GetByID(ctx context.Context, id uint) (*game.Game, error)
 }
 
+type Events interface {
+	Publish(ctx context.Context, name string, data any)
+}
+
 type GameReviews struct {
 	Page    crud.Page[Review]
 	Summary Summary
@@ -56,13 +63,14 @@ type verdict struct {
 }
 
 type Service struct {
-	repo  Repository
-	games Games
-	judge ai.Judge
+	repo   Repository
+	games  Games
+	judge  ai.Judge
+	events Events
 }
 
-func NewService(repo Repository, games Games, judge ai.Judge) *Service {
-	return &Service{repo: repo, games: games, judge: judge}
+func NewService(repo Repository, games Games, judge ai.Judge, events Events) *Service {
+	return &Service{repo: repo, games: games, judge: judge, events: events}
 }
 
 func (s *Service) ListByGame(ctx context.Context, gameID uint, opts crud.ListOptions) (*GameReviews, error) {
@@ -124,7 +132,14 @@ func (s *Service) Create(ctx context.Context, actor auth.Identity, gameID uint, 
 	if err := s.repo.Create(ctx, rv); err != nil {
 		return nil, err
 	}
-	return s.repo.GetByID(ctx, rv.ID)
+	created, err := s.repo.GetByID(ctx, rv.ID)
+	if err != nil {
+		return nil, err
+	}
+	if inQueue(created) {
+		s.events.Publish(ctx, EventQueued, toModerationResponse(created))
+	}
+	return created, nil
 }
 
 func (s *Service) Update(ctx context.Context, actor auth.Identity, id uint, req dto.UpdateReviewRequest) (*Review, error) {
@@ -134,7 +149,8 @@ func (s *Service) Update(ctx context.Context, actor auth.Identity, id uint, req 
 	}
 	readAt := rv.UpdatedAt
 
-	if req.Text != rv.Text {
+	checked := req.Text != rv.Text
+	if checked {
 		applyVerdict(rv, s.assess(ctx, rv.Game.Title, req.Text), isAdministrator(actor))
 	}
 	rv.Rating = req.Rating
@@ -142,6 +158,9 @@ func (s *Service) Update(ctx context.Context, actor auth.Identity, id uint, req 
 
 	if err := s.repo.UpdateUnchanged(ctx, rv, readAt); err != nil {
 		return nil, err
+	}
+	if checked && !isAdministrator(actor) && rv.DecisionSource != ai.SourceAdmin && inQueue(rv) {
+		s.events.Publish(ctx, EventQueued, toModerationResponse(rv))
 	}
 	return rv, nil
 }
@@ -168,7 +187,12 @@ func (s *Service) Moderate(ctx context.Context, actor auth.Identity, req dto.Mod
 	if err := s.repo.Moderate(ctx, req.ReviewID, status, actor.UserID); err != nil {
 		return nil, err
 	}
-	return s.repo.GetByID(ctx, req.ReviewID)
+	rv, err := s.repo.GetByID(ctx, req.ReviewID)
+	if err != nil {
+		return nil, err
+	}
+	s.events.Publish(ctx, EventModerated, toModerationResponse(rv))
+	return rv, nil
 }
 
 func (s *Service) getManaged(ctx context.Context, actor auth.Identity, id uint) (*Review, error) {
@@ -224,6 +248,10 @@ func applyVerdict(rv *Review, v verdict, byAdministrator bool) {
 	rv.DecisionSource = v.source
 	rv.ModeratedByID = nil
 	rv.ModeratedAt = nil
+}
+
+func inQueue(rv *Review) bool {
+	return rv.Status == StatusFlagged || rv.Status == StatusHidden
 }
 
 func canManage(actor auth.Identity, rv *Review) bool {
