@@ -17,6 +17,8 @@ const (
 	hideThreshold = 0.8
 	flagThreshold = 0.3
 
+	decisionApprove = "approve"
+
 	abuseQuestion     = "abusive"
 	sentimentQuestion = "sentiment"
 )
@@ -149,6 +151,24 @@ func (s *Service) Delete(ctx context.Context, actor auth.Identity, id uint) erro
 		return err
 	}
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *Service) ListQueue(ctx context.Context, filter dto.ModerationFilter, opts crud.ListOptions) (crud.Page[Review], error) {
+	return s.repo.ListQueue(ctx, QueueFilter{
+		Status:         Status(filter.Status),
+		DecisionSource: ai.DecisionSource(filter.DecisionSource),
+	}, opts)
+}
+
+func (s *Service) Moderate(ctx context.Context, actor auth.Identity, req dto.ModerateReviewRequest) (*Review, error) {
+	status := StatusHidden
+	if req.Decision == decisionApprove {
+		status = StatusPublished
+	}
+	if err := s.repo.Moderate(ctx, req.ReviewID, status, actor.UserID); err != nil {
+		return nil, err
+	}
+	return s.repo.GetByID(ctx, req.ReviewID)
 }
 
 func (s *Service) getManaged(ctx context.Context, actor auth.Identity, id uint) (*Review, error) {

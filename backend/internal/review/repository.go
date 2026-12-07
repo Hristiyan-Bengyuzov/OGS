@@ -4,12 +4,18 @@ import (
 	"context"
 	"time"
 
+	"ogs/internal/ai"
 	"ogs/internal/platform/crud"
 )
 
 type Summary struct {
 	AverageRating    *float64
 	AverageSentiment *float64
+}
+
+type QueueFilter struct {
+	Status         Status
+	DecisionSource ai.DecisionSource
 }
 
 type Repository interface {
@@ -21,4 +27,6 @@ type Repository interface {
 	Create(ctx context.Context, rv *Review) error
 	UpdateUnchanged(ctx context.Context, rv *Review, readAt time.Time) error
 	Delete(ctx context.Context, id uint) error
+	ListQueue(ctx context.Context, filter QueueFilter, opts crud.ListOptions) (crud.Page[Review], error)
+	Moderate(ctx context.Context, id uint, status Status, administratorID uint) error
 }

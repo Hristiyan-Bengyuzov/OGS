@@ -408,6 +408,100 @@ definitions:
       user:
         $ref: '#/definitions/UserResponse'
     type: object
+  ModerateReviewRequest:
+    properties:
+      decision:
+        enum:
+        - approve
+        - hide
+        example: approve
+        type: string
+      reviewId:
+        example: 1
+        type: integer
+    required:
+    - decision
+    - reviewId
+    type: object
+  ModerationGame:
+    properties:
+      id:
+        example: 1
+        type: integer
+      title:
+        example: Portal 2
+        type: string
+    type: object
+  ModerationListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/ModerationReviewResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 7
+        type: integer
+    type: object
+  ModerationReviewResponse:
+    properties:
+      abuseProbability:
+        example: 0.55
+        type: number
+      author:
+        $ref: '#/definitions/ReviewAuthor'
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      decisionSource:
+        enum:
+        - policy
+        - ai
+        - admin
+        example: ai
+        type: string
+      game:
+        $ref: '#/definitions/ModerationGame'
+      id:
+        example: 1
+        type: integer
+      moderatedAt:
+        example: "2026-11-08T13:00:00Z"
+        type: string
+      moderatedById:
+        example: 1
+        type: integer
+      outcome:
+        enum:
+        - auto
+        - escalated
+        example: escalated
+        type: string
+      rating:
+        example: 1
+        type: integer
+      sentimentScore:
+        example: 0.3
+        type: number
+      status:
+        enum:
+        - published
+        - flagged
+        - hidden
+        example: flagged
+        type: string
+      text:
+        example: Worst developers ever, what a bunch of clowns.
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+    type: object
   OrderItemResponse:
     properties:
       gameId:
@@ -863,6 +957,130 @@ info:
   title: Online Game Store API
   version: "1.0"
 paths:
+  /admin/moderation:
+    get:
+      description: Administrators only. Returns a page of flagged and hidden reviews
+        with the AI result. abuseProbability is 0 to 1 and sentimentScore is 0 (very
+        negative) to 4 (very positive); both are null when the review could not be
+        checked. decisionSource tells who set the current status; use decisionSource=ai
+        or policy to leave out reviews an administrator already hid. Sorted by creation
+        time, oldest first, by default.
+      parameters:
+      - description: Only reviews with this status
+        enum:
+        - flagged
+        - hidden
+        in: query
+        name: status
+        type: string
+      - description: Only reviews whose status was set by
+        enum:
+        - policy
+        - ai
+        - admin
+        in: query
+        name: decisionSource
+        type: string
+      - default: 20
+        description: Number of reviews to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of reviews to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: createdAt
+        description: Field to order by
+        enum:
+        - id
+        - abuseProbability
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ModerationListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List the moderation queue
+      tags:
+      - moderation
+    put:
+      consumes:
+      - application/json
+      description: Administrators only. approve publishes the review and hide hides
+        it. Works on any review, including published ones. The administrator and the
+        time are saved; the AI result is kept.
+      parameters:
+      - description: Moderation decision
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ModerateReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ModerationReviewResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Moderate a review
+      tags:
+      - moderation
   /games:
     get:
       description: Returns a page of games with their publisher and genres. The search

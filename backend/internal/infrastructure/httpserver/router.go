@@ -54,6 +54,7 @@ func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Ha
 		h.Reviews.GameRoutes(r)
 		r.Mount("/games", h.Games.Routes())
 		r.Mount("/reviews", h.Reviews.Routes())
+		r.Mount("/admin/moderation", h.Reviews.ModerationRoutes())
 		h.Orders.WebhookRoutes(r)
 		r.Mount("/orders", h.Orders.Routes())
 		r.Mount("/receipts", h.Receipts.Routes())

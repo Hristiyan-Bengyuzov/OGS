@@ -35,6 +35,14 @@ func (h *Handler) Routes() chi.Router {
 	return r
 }
 
+func (h *Handler) ModerationRoutes() chi.Router {
+	r := chi.NewRouter()
+	r.Use(auth.RequireRole(string(user.RoleAdministrator)))
+	r.Get("/", h.listQueue)
+	r.Put("/", h.moderate)
+	return r
+}
+
 // @Summary      List reviews of a game
 // @Description  Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out. status is null except on the caller's own reviews and for administrators. Sorted by creation time, oldest first, by default.
 // @Tags         reviews
@@ -193,4 +201,71 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.NoContent(w)
+}
+
+// @Summary      List the moderation queue
+// @Description  Administrators only. Returns a page of flagged and hidden reviews with the AI result. abuseProbability is 0 to 1 and sentimentScore is 0 (very negative) to 4 (very positive); both are null when the review could not be checked. decisionSource tells who set the current status; use decisionSource=ai or policy to leave out reviews an administrator already hid. Sorted by creation time, oldest first, by default.
+// @Tags         moderation
+// @Produce      json
+// @Security     BearerAuth
+// @Param        status          query     string  false  "Only reviews with this status"          Enums(flagged, hidden)
+// @Param        decisionSource  query     string  false  "Only reviews whose status was set by"   Enums(policy, ai, admin)
+// @Param        limit           query     int     false  "Number of reviews to return"            default(20)  minimum(1)  maximum(100)
+// @Param        offset          query     int     false  "Number of reviews to skip"              default(0)   minimum(0)
+// @Param        orderBy         query     string  false  "Field to order by"                      default(createdAt)  Enums(id, abuseProbability, createdAt, updatedAt)
+// @Param        order           query     string  false  "Sort direction"                         default(asc)        Enums(asc, desc)
+// @Success      200             {object}  dto.ModerationListResponse
+// @Failure      400             {object}  httpx.ErrorResponse
+// @Failure      401             {object}  httpx.ErrorResponse
+// @Failure      403             {object}  httpx.ErrorResponse
+// @Failure      500             {object}  httpx.ErrorResponse
+// @Router       /admin/moderation [get]
+func (h *Handler) listQueue(w http.ResponseWriter, r *http.Request) {
+	opts, err := httpx.ParseListOptions(r)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
+	var filter dto.ModerationFilter
+	if err := httpx.DecodeQuery(r, &filter); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
+	page, err := h.service.ListQueue(r.Context(), filter, opts)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toModerationListResponse(page, opts))
+}
+
+// @Summary      Moderate a review
+// @Description  Administrators only. approve publishes the review and hide hides it. Works on any review, including published ones. The administrator and the time are saved; the AI result is kept.
+// @Tags         moderation
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body  body      dto.ModerateReviewRequest  true  "Moderation decision"
+// @Success      200   {object}  dto.ModerationReviewResponse
+// @Failure      400   {object}  httpx.ErrorResponse
+// @Failure      401   {object}  httpx.ErrorResponse
+// @Failure      403   {object}  httpx.ErrorResponse
+// @Failure      404   {object}  httpx.ErrorResponse
+// @Router       /admin/moderation [put]
+func (h *Handler) moderate(w http.ResponseWriter, r *http.Request) {
+	var req dto.ModerateReviewRequest
+	if err := httpx.Decode(w, r, &req); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
+	actor, _ := auth.FromContext(r.Context())
+	rv, err := h.service.Moderate(r.Context(), actor, req)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toModerationResponse(rv))
 }
