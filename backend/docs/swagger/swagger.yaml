@@ -59,6 +59,29 @@ definitions:
     required:
     - name
     type: object
+  CreateGuideRequest:
+    properties:
+      category:
+        enum:
+        - walkthrough
+        - basics
+        - achievements
+        - characters
+        - maps
+        - secrets
+        - multiplayer
+        - technical
+        - other
+        example: walkthrough
+        type: string
+      title:
+        example: Every test chamber, step by step
+        maxLength: 150
+        type: string
+    required:
+    - category
+    - title
+    type: object
   CreateOrderRequest:
     properties:
       gameIds:
@@ -130,6 +153,23 @@ definitions:
     required:
     - rating
     - text
+    type: object
+  CreateSectionRequest:
+    properties:
+      body:
+        example: Wait for the **portal gun**, then place a portal on the white wall.
+        maxLength: 50000
+        type: string
+      position:
+        example: 0
+        minimum: 0
+        type: integer
+      title:
+        example: 'Chapter 1: The Courtesy Call'
+        maxLength: 150
+        type: string
+    required:
+    - title
     type: object
   CreateUserRequest:
     properties:
@@ -343,6 +383,186 @@ definitions:
         example: 0.5
         type: number
     type: object
+  GuideAuthor:
+    properties:
+      id:
+        example: 2
+        type: integer
+      name:
+        example: Jane D.
+        type: string
+    type: object
+  GuideImageResponse:
+    properties:
+      contentType:
+        example: image/png
+        type: string
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      id:
+        example: 1
+        type: integer
+      position:
+        example: 0
+        type: integer
+      size:
+        example: 245760
+        type: integer
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      url:
+        example: http://localhost:9000/ogs-public/guides/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png
+        type: string
+    type: object
+  GuideListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/GuideSummaryResponse'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  GuideResponse:
+    properties:
+      author:
+        $ref: '#/definitions/GuideAuthor'
+      category:
+        enum:
+        - walkthrough
+        - basics
+        - achievements
+        - characters
+        - maps
+        - secrets
+        - multiplayer
+        - technical
+        - other
+        example: walkthrough
+        type: string
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      gameId:
+        example: 1
+        type: integer
+      helpfulVotes:
+        example: 12
+        type: integer
+      id:
+        example: 1
+        type: integer
+      myVote:
+        example: true
+        type: boolean
+      notHelpfulVotes:
+        example: 1
+        type: integer
+      sections:
+        items:
+          $ref: '#/definitions/GuideSectionResponse'
+        type: array
+      title:
+        example: Every test chamber, step by step
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      viewCount:
+        example: 128
+        type: integer
+    type: object
+  GuideSectionResponse:
+    properties:
+      body:
+        example: Wait for the **portal gun**, then place a portal on the white wall.
+        type: string
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      id:
+        example: 1
+        type: integer
+      images:
+        items:
+          $ref: '#/definitions/GuideImageResponse'
+        type: array
+      position:
+        example: 0
+        type: integer
+      title:
+        example: 'Chapter 1: The Courtesy Call'
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+    type: object
+  GuideSummaryResponse:
+    properties:
+      author:
+        $ref: '#/definitions/GuideAuthor'
+      category:
+        enum:
+        - walkthrough
+        - basics
+        - achievements
+        - characters
+        - maps
+        - secrets
+        - multiplayer
+        - technical
+        - other
+        example: walkthrough
+        type: string
+      createdAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      gameId:
+        example: 1
+        type: integer
+      helpfulVotes:
+        example: 12
+        type: integer
+      id:
+        example: 1
+        type: integer
+      notHelpfulVotes:
+        example: 1
+        type: integer
+      title:
+        example: Every test chamber, step by step
+        type: string
+      updatedAt:
+        example: "2026-11-08T12:00:00Z"
+        type: string
+      viewCount:
+        example: 128
+        type: integer
+    type: object
+  GuideVotesResponse:
+    properties:
+      guideId:
+        example: 1
+        type: integer
+      helpfulVotes:
+        example: 12
+        type: integer
+      myVote:
+        example: true
+        type: boolean
+      notHelpfulVotes:
+        example: 1
+        type: integer
+    type: object
   LibraryEntryResponse:
     properties:
       acquiredAt:
@@ -534,6 +754,15 @@ definitions:
       updatedAt:
         example: "2026-11-08T12:00:00Z"
         type: string
+    type: object
+  MoveImageRequest:
+    properties:
+      position:
+        example: 1
+        minimum: 0
+        type: integer
+    required:
+    - position
     type: object
   OrderItemResponse:
     properties:
@@ -1004,6 +1233,29 @@ definitions:
     required:
     - name
     type: object
+  UpdateGuideRequest:
+    properties:
+      category:
+        enum:
+        - walkthrough
+        - basics
+        - achievements
+        - characters
+        - maps
+        - secrets
+        - multiplayer
+        - technical
+        - other
+        example: walkthrough
+        type: string
+      title:
+        example: Every test chamber, step by step
+        maxLength: 150
+        type: string
+    required:
+    - category
+    - title
+    type: object
   UpdatePublisherRequest:
     properties:
       description:
@@ -1038,6 +1290,24 @@ definitions:
     required:
     - rating
     - text
+    type: object
+  UpdateSectionRequest:
+    properties:
+      body:
+        example: Wait for the **portal gun**, then place a portal on the white wall.
+        maxLength: 50000
+        type: string
+      position:
+        example: 0
+        minimum: 0
+        type: integer
+      title:
+        example: 'Chapter 1: The Courtesy Call'
+        maxLength: 150
+        type: string
+    required:
+    - position
+    - title
     type: object
   UpdateUserRequest:
     properties:
@@ -1108,6 +1378,14 @@ definitions:
       updatedAt:
         example: "2026-11-08T12:00:00Z"
         type: string
+    type: object
+  VoteRequest:
+    properties:
+      helpful:
+        example: true
+        type: boolean
+    required:
+    - helpful
     type: object
 info:
   contact: {}
@@ -1561,6 +1839,134 @@ paths:
       summary: Upload the game file
       tags:
       - games
+  /games/{gameId}/guides:
+    get:
+      description: Returns a page of the game's guides with their author, view count
+        and votes, without their sections. helpfulness is the number of helpful votes
+        minus the number of not helpful votes. Sorted by creation time, oldest first,
+        by default; use orderBy=createdAt, helpfulness or viewCount with order=desc
+        for the newest, most helpful or most viewed first.
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      - description: Only guides of this category
+        enum:
+        - walkthrough
+        - basics
+        - achievements
+        - characters
+        - maps
+        - secrets
+        - multiplayer
+        - technical
+        - other
+        in: query
+        name: category
+        type: string
+      - default: 20
+        description: Number of guides to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of guides to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: createdAt
+        description: Field to order by
+        enum:
+        - id
+        - title
+        - viewCount
+        - helpfulness
+        - createdAt
+        - updatedAt
+        in: query
+        name: orderBy
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GuideListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List guides of a game
+      tags:
+      - guides
+    post:
+      consumes:
+      - application/json
+      description: Customers who own the game only. A customer can write several guides
+        for the same game. The guide is published at once, without sections; add them
+        with POST /guides/{guideId}/sections.
+      parameters:
+      - description: Game ID
+        in: path
+        name: gameId
+        required: true
+        type: integer
+      - description: Guide to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateGuideRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GuideResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Not a customer, or the customer does not own the game
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Write a guide
+      tags:
+      - guides
   /games/{gameId}/reviews:
     get:
       description: Returns a page of the game's visible reviews with the average rating
@@ -1927,6 +2333,472 @@ paths:
       summary: Update a genre
       tags:
       - genres
+  /guides/{guideId}:
+    delete:
+      description: The author or an administrator only. Deletes the guide with its
+        sections, images and votes; the images are also deleted from storage.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a guide
+      tags:
+      - guides
+    get:
+      description: Returns the guide with its sections and images in order (by position,
+        then id) and its votes, and adds one to its view count. myVote is the caller's
+        own vote (true helpful, false not helpful), or null without a token or a vote.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GuideResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Read a guide
+      tags:
+      - guides
+    put:
+      consumes:
+      - application/json
+      description: The author only. Replaces the title and the category.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: New title and category
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateGuideRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GuideResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a guide
+      tags:
+      - guides
+  /guides/{guideId}/sections:
+    post:
+      consumes:
+      - application/json
+      description: The author only. body is Markdown and is stored exactly as sent.
+        Without position the section is added at the end. Positions do not have to
+        be unique; sections with the same position are ordered by id.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Section to add
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateSectionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GuideSectionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a section
+      tags:
+      - guides
+  /guides/{guideId}/sections/{sectionId}:
+    delete:
+      description: The author only. Deletes the section with its images; the images
+        are also deleted from storage.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a section
+      tags:
+      - guides
+    put:
+      consumes:
+      - application/json
+      description: The author only. Replaces the title, the Markdown body and the
+        position; send a new position to reorder the sections.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: integer
+      - description: New section data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateSectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GuideSectionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a section
+      tags:
+      - guides
+  /guides/{guideId}/sections/{sectionId}/images:
+    post:
+      consumes:
+      - multipart/form-data
+      description: The author only. Accepts JPEG, PNG, WebP or GIF up to 5 MB; the
+        type is detected from the file content. The image is added at the end of the
+        section, stored in the public bucket and returned with its url.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: integer
+      - description: Image
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/GuideImageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload an image to a section
+      tags:
+      - guides
+  /guides/{guideId}/sections/{sectionId}/images/{imageId}:
+    delete:
+      description: The author only. Deletes the image from the section and from storage.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: integer
+      - description: Image ID
+        in: path
+        name: imageId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete an image
+      tags:
+      - guides
+    put:
+      consumes:
+      - application/json
+      description: The author only. Sets the position of the image inside its section,
+        to reorder the images.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Section ID
+        in: path
+        name: sectionId
+        required: true
+        type: integer
+      - description: Image ID
+        in: path
+        name: imageId
+        required: true
+        type: integer
+      - description: New position
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/MoveImageRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GuideImageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Move an image
+      tags:
+      - guides
+  /guides/{guideId}/vote:
+    delete:
+      description: Removes the caller's vote from the guide.
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: The guide does not exist, or the caller has not voted on it
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Remove a vote
+      tags:
+      - guides
+    put:
+      consumes:
+      - application/json
+      description: 'Any logged-in user except the author. Creates the caller''s vote
+        or changes it: helpful true is a thumbs up, false a thumbs down. One vote
+        per user and guide.'
+      parameters:
+      - description: Guide ID
+        in: path
+        name: guideId
+        required: true
+        type: integer
+      - description: Vote
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/VoteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/GuideVotesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: The caller wrote the guide
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Vote on a guide
+      tags:
+      - guides
   /library:
     get:
       description: Customers only. Returns the games the customer owns. Refunded games
