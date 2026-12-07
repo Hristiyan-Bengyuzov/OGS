@@ -11,6 +11,8 @@ import (
 	gamerepo "ogs/internal/game/repository"
 	"ogs/internal/genre"
 	genrerepo "ogs/internal/genre/repository"
+	"ogs/internal/guide"
+	guiderepo "ogs/internal/guide/repository"
 	"ogs/internal/infrastructure/config"
 	"ogs/internal/infrastructure/database"
 	"ogs/internal/infrastructure/httpserver"
@@ -100,6 +102,7 @@ func run() error {
 	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
 		Genres:     genre.NewHandler(genre.NewService(genres)),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
+		Guides:     guide.NewHandler(guide.NewService(guiderepo.NewPostgres(db), games, publicFiles)),
 		Games:      game.NewHandler(game.NewService(games, publishers, genres, judge, publicFiles, privateFiles)),
 		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payments, cfg.VATRate)),
 		Receipts:   receipt.NewHandler(receipt.NewService(receiptrepo.NewPostgres(db))),

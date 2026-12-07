@@ -661,6 +661,181 @@ const docTemplate = `{
                 }
             }
         },
+        "/games/{gameId}/guides": {
+            "get": {
+                "description": "Returns a page of the game's guides with their author, view count and votes, without their sections. helpfulness is the number of helpful votes minus the number of not helpful votes. Sorted by creation time, oldest first, by default; use orderBy=createdAt, helpfulness or viewCount with order=desc for the newest, most helpful or most viewed first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "List guides of a game",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Game ID",
+                        "name": "gameId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "walkthrough",
+                            "basics",
+                            "achievements",
+                            "characters",
+                            "maps",
+                            "secrets",
+                            "multiplayer",
+                            "technical",
+                            "other"
+                        ],
+                        "type": "string",
+                        "description": "Only guides of this category",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Number of guides to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of guides to skip",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "id",
+                            "title",
+                            "viewCount",
+                            "helpfulness",
+                            "createdAt",
+                            "updatedAt"
+                        ],
+                        "type": "string",
+                        "default": "createdAt",
+                        "description": "Field to order by",
+                        "name": "orderBy",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "asc",
+                        "description": "Sort direction",
+                        "name": "order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GuideListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Customers who own the game only. A customer can write several guides for the same game. The guide is published at once, without sections; add them with POST /guides/{guideId}/sections.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Write a guide",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Game ID",
+                        "name": "gameId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Guide to create",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CreateGuideRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/GuideResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Not a customer, or the customer does not own the game",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/games/{gameId}/reviews": {
             "get": {
                 "description": "Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out. status is null except on the caller's own reviews and for administrators. Sorted by creation time, oldest first, by default.",
@@ -1186,6 +1361,706 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "The genre is assigned to games",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/guides/{guideId}": {
+            "get": {
+                "description": "Returns the guide with its sections and images in order (by position, then id) and its votes, and adds one to its view count. myVote is the caller's own vote (true helpful, false not helpful), or null without a token or a vote.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Read a guide",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GuideResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. Replaces the title and the category.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Update a guide",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New title and category",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UpdateGuideRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GuideResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author or an administrator only. Deletes the guide with its sections, images and votes; the images are also deleted from storage.",
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Delete a guide",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/guides/{guideId}/sections": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. body is Markdown and is stored exactly as sent. Without position the section is added at the end. Positions do not have to be unique; sections with the same position are ordered by id.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Add a section",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Section to add",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CreateSectionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/GuideSectionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/guides/{guideId}/sections/{sectionId}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. Replaces the title, the Markdown body and the position; send a new position to reorder the sections.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Update a section",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New section data",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UpdateSectionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GuideSectionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. Deletes the section with its images; the images are also deleted from storage.",
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Delete a section",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/guides/{guideId}/sections/{sectionId}/images": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. Accepts JPEG, PNG, WebP or GIF up to 5 MB; the type is detected from the file content. The image is added at the end of the section, stored in the public bucket and returned with its url.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Upload an image to a section",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Image",
+                        "name": "image",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/GuideImageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/guides/{guideId}/sections/{sectionId}/images/{imageId}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. Sets the position of the image inside its section, to reorder the images.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Move an image",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Image ID",
+                        "name": "imageId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New position",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/MoveImageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GuideImageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The author only. Deletes the image from the section and from storage.",
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Delete an image",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Section ID",
+                        "name": "sectionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Image ID",
+                        "name": "imageId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/guides/{guideId}/vote": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Any logged-in user except the author. Creates the caller's vote or changes it: helpful true is a thumbs up, false a thumbs down. One vote per user and guide.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Vote on a guide",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Vote",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/VoteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/GuideVotesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "The caller wrote the guide",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Removes the caller's vote from the guide.",
+                "tags": [
+                    "guides"
+                ],
+                "summary": "Remove a vote",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Guide ID",
+                        "name": "guideId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "The guide does not exist, or the caller has not voted on it",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -3246,6 +4121,35 @@ const docTemplate = `{
                 }
             }
         },
+        "CreateGuideRequest": {
+            "type": "object",
+            "required": [
+                "category",
+                "title"
+            ],
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "walkthrough",
+                        "basics",
+                        "achievements",
+                        "characters",
+                        "maps",
+                        "secrets",
+                        "multiplayer",
+                        "technical",
+                        "other"
+                    ],
+                    "example": "walkthrough"
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Every test chamber, step by step"
+                }
+            }
+        },
         "CreateOrderRequest": {
             "type": "object",
             "required": [
@@ -3340,6 +4244,29 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 5000,
                     "example": "Clever puzzles and a great story. The co-op mode alone is worth it."
+                }
+            }
+        },
+        "CreateSectionRequest": {
+            "type": "object",
+            "required": [
+                "title"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 50000,
+                    "example": "Wait for the **portal gun**, then place a portal on the white wall."
+                },
+                "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 0
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Chapter 1: The Courtesy Call"
                 }
             }
         },
@@ -3639,6 +4566,251 @@ const docTemplate = `{
                 }
             }
         },
+        "GuideAuthor": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Jane D."
+                }
+            }
+        },
+        "GuideImageResponse": {
+            "type": "object",
+            "properties": {
+                "contentType": {
+                    "type": "string",
+                    "example": "image/png"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "position": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "size": {
+                    "type": "integer",
+                    "example": 245760
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "url": {
+                    "type": "string",
+                    "example": "http://localhost:9000/ogs-public/guides/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png"
+                }
+            }
+        },
+        "GuideListResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/GuideSummaryResponse"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "GuideResponse": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "$ref": "#/definitions/GuideAuthor"
+                },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "walkthrough",
+                        "basics",
+                        "achievements",
+                        "characters",
+                        "maps",
+                        "secrets",
+                        "multiplayer",
+                        "technical",
+                        "other"
+                    ],
+                    "example": "walkthrough"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "gameId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "helpfulVotes": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "myVote": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "notHelpfulVotes": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/GuideSectionResponse"
+                    }
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Every test chamber, step by step"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "viewCount": {
+                    "type": "integer",
+                    "example": 128
+                }
+            }
+        },
+        "GuideSectionResponse": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "example": "Wait for the **portal gun**, then place a portal on the white wall."
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/GuideImageResponse"
+                    }
+                },
+                "position": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Chapter 1: The Courtesy Call"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                }
+            }
+        },
+        "GuideSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "author": {
+                    "$ref": "#/definitions/GuideAuthor"
+                },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "walkthrough",
+                        "basics",
+                        "achievements",
+                        "characters",
+                        "maps",
+                        "secrets",
+                        "multiplayer",
+                        "technical",
+                        "other"
+                    ],
+                    "example": "walkthrough"
+                },
+                "createdAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "gameId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "helpfulVotes": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "notHelpfulVotes": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Every test chamber, step by step"
+                },
+                "updatedAt": {
+                    "type": "string",
+                    "example": "2026-11-08T12:00:00Z"
+                },
+                "viewCount": {
+                    "type": "integer",
+                    "example": 128
+                }
+            }
+        },
+        "GuideVotesResponse": {
+            "type": "object",
+            "properties": {
+                "guideId": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "helpfulVotes": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "myVote": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "notHelpfulVotes": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
         "LibraryEntryResponse": {
             "type": "object",
             "properties": {
@@ -3905,6 +5077,19 @@ const docTemplate = `{
                 "updatedAt": {
                     "type": "string",
                     "example": "2026-11-08T12:00:00Z"
+                }
+            }
+        },
+        "MoveImageRequest": {
+            "type": "object",
+            "required": [
+                "position"
+            ],
+            "properties": {
+                "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 1
                 }
             }
         },
@@ -4553,6 +5738,35 @@ const docTemplate = `{
                 }
             }
         },
+        "UpdateGuideRequest": {
+            "type": "object",
+            "required": [
+                "category",
+                "title"
+            ],
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "walkthrough",
+                        "basics",
+                        "achievements",
+                        "characters",
+                        "maps",
+                        "secrets",
+                        "multiplayer",
+                        "technical",
+                        "other"
+                    ],
+                    "example": "walkthrough"
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Every test chamber, step by step"
+                }
+            }
+        },
         "UpdatePublisherRequest": {
             "type": "object",
             "required": [
@@ -4597,6 +5811,30 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 5000,
                     "example": "Clever puzzles and a great story. The co-op mode alone is worth it."
+                }
+            }
+        },
+        "UpdateSectionRequest": {
+            "type": "object",
+            "required": [
+                "position",
+                "title"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 50000,
+                    "example": "Wait for the **portal gun**, then place a portal on the white wall."
+                },
+                "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "example": 0
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Chapter 1: The Courtesy Call"
                 }
             }
         },
@@ -4692,6 +5930,18 @@ const docTemplate = `{
                 "updatedAt": {
                     "type": "string",
                     "example": "2026-11-08T12:00:00Z"
+                }
+            }
+        },
+        "VoteRequest": {
+            "type": "object",
+            "required": [
+                "helpful"
+            ],
+            "properties": {
+                "helpful": {
+                    "type": "boolean",
+                    "example": true
                 }
             }
         }
