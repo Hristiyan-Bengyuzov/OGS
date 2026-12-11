@@ -4,7 +4,9 @@ import { RequireAuth } from '@/components/RequireAuth'
 import About from '@/pages/About'
 import Checkout from '@/pages/Checkout'
 import GameDetails from '@/pages/GameDetails'
+import GameGuides from '@/pages/GameGuides'
 import Games from '@/pages/Games'
+import Guide from '@/pages/Guide'
 import Home from '@/pages/Home'
 import Library from '@/pages/Library'
 import Login from '@/pages/Login'
@@ -24,6 +26,8 @@ export const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: 'games', element: <Games /> },
       { path: 'games/:gameId', element: <GameDetails /> },
+      { path: 'games/:gameId/guides', element: <GameGuides /> },
+      { path: 'guides/:guideId', element: <Guide /> },
       { path: 'publishers', element: <Publishers /> },
       { path: 'publishers/:publisherId', element: <PublisherDetails /> },
       { path: 'about', element: <About /> },
