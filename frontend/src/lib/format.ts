@@ -1,0 +1,37 @@
+const moneyFormats = new Map<string, Intl.NumberFormat>()
+
+// Prices come from the API in minor units (1999 = 19.99).
+export function money(amount: number, currency = 'USD') {
+  const code = currency.toUpperCase()
+  let format = moneyFormats.get(code)
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, { style: 'currency', currency: code })
+    moneyFormats.set(code, format)
+  }
+  return amount === 0 ? 'Free' : format.format(amount / 100)
+}
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
+export function date(value?: string) {
+  return value ? dateFormat.format(new Date(value)) : ''
+}
+
+export function year(value?: string) {
+  return value ? new Date(value).getFullYear().toString() : ''
+}
+
+export function bytes(size: number) {
+  const units = ['B', 'KB', 'MB', 'GB']
+  let i = 0
+  let n = size
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024
+    i++
+  }
+  return `${n.toFixed(i === 0 ? 0 : 1)} ${units[i]}`
+}
+
+export function plural(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString()} ${n === 1 ? one : many}`
+}
