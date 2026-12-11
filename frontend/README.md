@@ -1,0 +1,30 @@
+# OGS frontend
+
+React 19 + TypeScript single-page app built with Vite. Routing is client side (React Router), data comes from the Go API through axios.
+
+## Run
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+The dev server proxies `/api` to the Go API on `http://localhost:8080` (set `VITE_API_PROXY` to change it), so start the backend first. Port 5173 is the one the backend's Stripe return URLs point at.
+
+```bash
+npm run build      # type-check and build to dist/
+npm run lint
+```
+
+## Layout
+
+| Folder | What lives there |
+|---|---|
+| `src/api` | axios instance (`client.ts`), the session store (`token.ts`) and the API types (`types.ts`, from `backend/docs/swagger`) |
+| `src/services` | one file per API resource; every HTTP call goes through these, never from a component |
+| `src/queries` | React Query hooks over the services, plus the shared query keys |
+| `src/lib` | auth and cart providers, formatters, the query client |
+| `src/components` | layout and shared UI |
+| `src/pages` | one file per route in `src/router.tsx` |
+
+Components never call axios or `useEffect` for data: they use a hook from `src/queries`, which calls a service.
