@@ -10,7 +10,7 @@ const facts = [
 
 export default function About() {
   return (
-    <Page className="max-w-4xl">
+    <Page narrow>
       <h1 className="mb-8 text-[clamp(2.5rem,6vw,4.5rem)] leading-[1] font-bold">About OGS</h1>
       <div className="flex max-w-[65ch] flex-col gap-5 text-lg leading-relaxed text-ink-2">
         <p>
