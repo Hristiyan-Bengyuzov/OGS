@@ -1,0 +1,136 @@
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/instrument-sans';
+@import 'tailwindcss';
+
+/*
+  OGS look: a late-evening store. Warm near-black ground so cover art carries the colour,
+  paper-white ink, one acid accent used only for the action that moves money or progress.
+*/
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ground: #0f0f0d;
+  --color-raised: #181815;
+  --color-raised-2: #20201c;
+  --color-sunk: #0a0a08;
+  --color-line: #2c2c27;
+  --color-line-strong: #45443d;
+  --color-ink: #f1efe6;
+  --color-ink-2: #bdbaad;
+  --color-ink-3: #8f8c80;
+  --color-accent: #c8f031;
+  --color-accent-ink: #12140a;
+  --color-accent-soft: #c8f03122;
+  --color-danger: #ff7a6b;
+  --color-warn: #f4bd4f;
+
+  --radius-card: 10px;
+  --radius-control: 8px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --animate-enter: enter 520ms var(--ease-out) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    accent-color: var(--color-accent);
+    caret-color: var(--color-accent);
+    scrollbar-color: var(--color-line-strong) var(--color-ground);
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Pressable feedback: a small scale on press so the interface answers the hand. */
+  .press {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms ease,
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .field {
+    width: 100%;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line);
+    background: var(--color-sunk);
+    padding: 0.625rem 0.75rem;
+    color: var(--color-ink);
+    transition: border-color 160ms ease;
+  }
+  .field::placeholder {
+    color: var(--color-ink-3);
+  }
+  .field:hover {
+    border-color: var(--color-line-strong);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
