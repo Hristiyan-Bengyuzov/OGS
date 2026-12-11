@@ -6,7 +6,7 @@ export function Stars({ value, size = 'size-4' }: { value: number; size?: string
       {[1, 2, 3, 4, 5].map((n) => (
         <Star
           key={n}
-          className={`${size} ${value >= n - 0.25 ? 'fill-accent text-accent' : value >= n - 0.75 ? 'fill-accent/40 text-accent' : 'text-line-strong'}`}
+          className={`${size} ${value >= n - 0.25 ? 'fill-accent text-warn' : value >= n - 0.75 ? 'fill-accent/40 text-warn' : 'text-line-strong'}`}
           aria-hidden
         />
       ))}
@@ -27,7 +27,7 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
           onClick={() => onChange(n)}
           className="press rounded p-0.5"
         >
-          <Star className={`size-6 ${value >= n ? 'fill-accent text-accent' : 'text-line-strong hover:text-ink-3'}`} />
+          <Star className={`size-6 ${value >= n ? 'fill-accent text-warn' : 'text-line-strong hover:text-ink-3'}`} />
         </button>
       ))}
     </div>

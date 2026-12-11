@@ -3,27 +3,32 @@
 @import 'tailwindcss';
 
 /*
-  OGS look: a late-evening store. Warm near-black ground so cover art carries the colour,
-  paper-white ink, one acid accent used only for the action that moves money or progress.
+  OGS look: a night-time arcade. Deep navy ground so game art carries the colour, warm off-white ink,
+  wine for quiet secondary marks, coral only for the action that moves money or progress.
+  Palette: #111930 #862843 #bd3446 #e07464.
 */
 @theme {
   --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, sans-serif;
   --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-ground: #0f0f0d;
-  --color-raised: #181815;
-  --color-raised-2: #20201c;
-  --color-sunk: #0a0a08;
-  --color-line: #2c2c27;
-  --color-line-strong: #45443d;
-  --color-ink: #f1efe6;
-  --color-ink-2: #bdbaad;
-  --color-ink-3: #8f8c80;
-  --color-accent: #c8f031;
-  --color-accent-ink: #12140a;
-  --color-accent-soft: #c8f03122;
-  --color-danger: #ff7a6b;
-  --color-warn: #f4bd4f;
+  --color-ground: #111930;
+  --color-raised: #18213b;
+  --color-raised-2: #212b48;
+  --color-sunk: #0c1326;
+  --color-line: #27304d;
+  --color-line-strong: #3a4366;
+  --color-ink: #f3ece6;
+  --color-ink-2: #c9c2c4;
+  --color-ink-3: #9a94a6;
+  --color-tone: #862843;
+  --color-tone-soft: #86284366;
+  --color-tone-ink: #f2a69a;
+  --color-accent: #e07464;
+  --color-accent-hover: #e88a7b;
+  --color-accent-ink: #111930;
+  --color-accent-soft: #e0746433;
+  --color-danger: #ff7b86;
+  --color-warn: #f2b880;
 
   --radius-card: 10px;
   --radius-control: 8px;
@@ -52,7 +57,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     accent-color: var(--color-accent);
-    caret-color: var(--color-accent);
+    caret-color: var(--color-ink);
     scrollbar-color: var(--color-line-strong) var(--color-ground);
   }
 
@@ -78,7 +83,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -118,7 +123,8 @@
   }
   .field:focus-visible {
     outline: none;
-    border-color: var(--color-accent);
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
   }
   .field[aria-invalid='true'] {
     border-color: var(--color-danger);

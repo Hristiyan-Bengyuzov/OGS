@@ -62,7 +62,7 @@ export function AccountMenu() {
       {/* Scales from its trigger corner (top right), not from the centre. */}
       <div
         role="menu"
-        className={`absolute top-[calc(100%+8px)] right-0 z-50 w-56 origin-top-right rounded-[var(--radius-card)] border border-line bg-raised p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] ${
+        className={`absolute top-[calc(100%+8px)] right-0 z-50 w-56 origin-top-right rounded-[var(--radius-card)] border border-line bg-raised p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.55)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] ${
           open ? 'scale-100 opacity-100' : 'pointer-events-none scale-[0.96] opacity-0'
         }`}
       >
