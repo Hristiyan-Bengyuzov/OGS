@@ -177,8 +177,9 @@ export interface Review {
 }
 
 export interface ReviewPage extends Page<Review> {
-  averageRating: number
-  averageSentiment: number
+  // null while the game has no rated (or no sentiment-checked) reviews
+  averageRating: number | null
+  averageSentiment: number | null
 }
 
 export interface ReviewRequest {
