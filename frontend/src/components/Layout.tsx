@@ -92,7 +92,11 @@ export function Layout() {
   )
 }
 
-// Shared page frame: same edges on every page.
-export function Page({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14 ${className}`}>{children}</div>
+// Shared page frame: same edges on every page. Narrow pages keep the same left edge as wide ones.
+export function Page({ children, className = '', narrow }: { children: ReactNode; className?: string; narrow?: boolean }) {
+  return (
+    <div className={`mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14 ${className}`}>
+      {narrow ? <div className="max-w-3xl">{children}</div> : children}
+    </div>
+  )
 }
