@@ -8,7 +8,7 @@ const base =
   'press inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-50'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:bg-[#d6f75a]',
+  primary: 'bg-accent text-accent-ink hover:bg-accent-hover',
   secondary: 'border border-line-strong bg-raised text-ink hover:border-ink-3 hover:bg-raised-2',
   ghost: 'text-ink-2 hover:bg-raised hover:text-ink',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',

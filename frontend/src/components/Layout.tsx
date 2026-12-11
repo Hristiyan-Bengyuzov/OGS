@@ -81,8 +81,8 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-ink-3 sm:px-8">
+      <footer className="bg-tone text-ink">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm sm:px-8">
           <Logo />
           <p>Online Game Store. Payments by Stripe; card details never reach OGS.</p>
         </div>

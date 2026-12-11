@@ -10,7 +10,7 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
       <AlertTriangle className="size-5 text-warn" aria-hidden />
       <p className="text-ink">{notFound ? 'This page does not exist, or it was removed.' : message}</p>
       {retry && !notFound && (
-        <button onClick={retry} className="press text-sm font-medium text-accent underline">
+        <button onClick={retry} className="press text-sm font-medium text-ink underline">
           Try again
         </button>
       )}

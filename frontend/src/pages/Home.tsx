@@ -11,12 +11,12 @@ import { money, plural } from '@/lib/format'
 
 export default function Home() {
   const { user } = useAuth()
-  const newest = useGames({ orderBy: 'releaseDate', order: 'desc', limit: 10 })
-  const cheapest = useGames({ orderBy: 'price', order: 'asc', limit: 5 })
+  const newest = useGames({ orderBy: 'releaseDate', order: 'desc', limit: 8 })
+  const cheapest = useGames({ orderBy: 'price', order: 'asc', limit: 4 })
   const publishers = usePublishers({ limit: 1 })
   const owned = useOwnedGameIds()
 
-  const heroGames = newest.data?.items.slice(0, 5) ?? []
+  const heroGames = newest.data?.items.slice(0, 3) ?? []
   const total = newest.data?.total
 
   return (
@@ -51,27 +51,29 @@ export default function Home() {
             </div>
           </div>
 
-          {/* The covers are the hero picture: the store's real stock, newest first. */}
-          <div className="relative grid grid-cols-3 gap-4 sm:gap-5" aria-label="Newest games">
+          {/* The art is the hero picture: the store's real stock, newest first, newest largest. */}
+          <div className="grid grid-cols-2 gap-4 sm:gap-5" aria-label="Newest games">
             {heroGames.length === 0 && newest.isPending
               ? Array.from({ length: 3 }, (_, i) => (
-                  <div key={i} className={`aspect-[3/4] animate-pulse rounded-[var(--radius-card)] bg-raised ${i === 1 ? 'translate-y-10' : ''}`} />
+                  <div key={i} className={`aspect-video animate-pulse rounded-[var(--radius-card)] bg-raised ${i === 0 ? 'col-span-2' : ''}`} />
                 ))
               : heroGames.slice(0, 3).map((g, i) => (
                   <Link
                     key={g.id}
                     to={`/games/${g.id}`}
-                    className={`group block animate-enter ${i === 1 ? 'translate-y-10' : i === 2 ? '-translate-y-6' : ''}`}
+                    className={`group block animate-enter ${i === 0 ? 'col-span-2' : ''}`}
                     style={{ animationDelay: `${120 + i * 70}ms` }}
                   >
                     <div className="transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-0.5">
                       <Cover
                         src={g.coverUrl}
                         title={g.title}
-                        className="rounded-[var(--radius-card)] shadow-[0_24px_48px_-16px_rgb(0_0_0/0.7)] ring-1 ring-white/10"
+                        className="rounded-[var(--radius-card)] shadow-[0_20px_40px_-20px_rgb(0_0_0/0.55)] ring-1 ring-line"
                       />
-                      <p className="mt-3 truncate text-sm font-medium">{g.title}</p>
-                      <p className="tabular text-sm text-ink-3">{money(g.price, g.currency)}</p>
+                      <div className="mt-3 flex items-baseline justify-between gap-3">
+                        <p className={`truncate font-medium ${i === 0 ? 'text-base' : 'text-sm'}`}>{g.title}</p>
+                        <p className="tabular shrink-0 text-sm text-ink-3">{money(g.price, g.currency)}</p>
+                      </div>
                     </div>
                   </Link>
                 ))}
@@ -95,7 +97,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="border-y border-line bg-raised/40">
+      <section className="bg-tone-soft">
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <h2 className="text-3xl font-semibold sm:text-4xl">Lowest prices</h2>
@@ -103,7 +105,7 @@ export default function Home() {
               All games by price
             </Link>
           </div>
-          {cheapest.data ? <GameGrid games={cheapest.data.items} owned={owned.data} /> : <GameGridSkeleton count={5} />}
+          {cheapest.data ? <GameGrid games={cheapest.data.items} owned={owned.data} /> : <GameGridSkeleton count={4} />}
         </div>
       </section>
 

@@ -42,47 +42,49 @@ export default function GameDetails() {
   const g = game.data
   return (
     <Page>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-16">
-        <div className="animate-enter self-start lg:sticky lg:top-24">
-          <Cover src={g.coverUrl} title={g.title} className="rounded-[var(--radius-card)] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/10" />
+      <header className="mb-8 flex animate-enter flex-col gap-4">
+        <div className="flex flex-wrap gap-2">
+          {g.genres.map((genre) => (
+            <Link
+              key={genre.id}
+              to={`/games?genreId=${genre.id}`}
+              className="rounded-full bg-tone-soft px-3 py-1 text-xs font-medium text-tone-ink transition-colors hover:bg-tone/40"
+            >
+              {genre.name}
+            </Link>
+          ))}
         </div>
-
-        <div className="flex min-w-0 flex-col gap-8">
-          <header className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-2">
-              {g.genres.map((genre) => (
-                <Link
-                  key={genre.id}
-                  to={`/games?genreId=${genre.id}`}
-                  className="rounded-full border border-line px-3 py-1 text-xs text-ink-2 hover:border-line-strong hover:text-ink"
-                >
-                  {genre.name}
-                </Link>
-              ))}
-            </div>
-            <h1 className="text-[clamp(2.25rem,5vw,4rem)] leading-[1] font-bold">{g.title}</h1>
-            <p className="text-ink-2">
-              <Link to={`/publishers/${g.publisher.id}`} className="text-ink underline decoration-line-strong hover:decoration-ink">
-                {g.publisher.name}
-              </Link>
+        <h1 className="text-[clamp(2.25rem,5vw,4rem)] leading-[1] font-bold">{g.title}</h1>
+        <p className="text-ink-2">
+          <Link to={`/publishers/${g.publisher.id}`} className="text-ink underline decoration-line-strong hover:decoration-ink">
+            {g.publisher.name}
+          </Link>
+          <span className="mx-2 text-ink-3">·</span>
+          Released {date(g.releaseDate)}
+          {g.ageRating && (
+            <>
               <span className="mx-2 text-ink-3">·</span>
-              Released {date(g.releaseDate)}
-              {g.ageRating && (
-                <>
-                  <span className="mx-2 text-ink-3">·</span>
-                  {g.ageRating}
-                </>
-              )}
-            </p>
-          </header>
+              {g.ageRating}
+            </>
+          )}
+        </p>
+      </header>
 
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+        <Cover
+          src={g.coverUrl}
+          title={g.title}
+          className="animate-enter rounded-[var(--radius-card)] shadow-[0_20px_40px_-24px_rgb(0_0_0/0.55)] ring-1 ring-line"
+        />
+        <div className="self-start lg:sticky lg:top-24">
           <BuyPanel game={g} />
-
-          {g.description && <p className="max-w-[68ch] text-lg leading-relaxed text-ink-2">{g.description}</p>}
-
-          <ReviewsSection game={g} />
-          <GuidesPreview gameId={g.id} />
         </div>
+      </div>
+
+      <div className="mt-12 flex max-w-3xl flex-col gap-10">
+        {g.description && <p className="max-w-[68ch] text-lg leading-relaxed text-ink-2">{g.description}</p>}
+        <ReviewsSection game={g} />
+        <GuidesPreview gameId={g.id} />
       </div>
     </Page>
   )
@@ -97,16 +99,16 @@ function BuyPanel({ game }: { game: Game }) {
   const isOwned = owned.data?.has(game.id)
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[var(--radius-card)] border border-line bg-raised p-5">
+    <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-raised p-5">
       <p className="tabular font-display text-3xl font-semibold">{money(game.price, game.currency)}</p>
-      <div className="flex flex-wrap gap-3">
+      <div className="grid gap-2">
         {isAdmin ? (
           <ButtonLink to={`/admin/catalog?game=${game.id}`} variant="secondary">
             Edit in catalog
           </ButtonLink>
         ) : isOwned ? (
           <ButtonLink to="/library" variant="secondary">
-            <Check className="size-4 text-accent" /> In your library
+            <Check className="size-4 text-tone-ink" /> In your library
           </ButtonLink>
         ) : inCart ? (
           <ButtonLink to="/checkout">
@@ -325,13 +327,13 @@ function GuidesPreview({ gameId }: { gameId: number }) {
 function DetailsSkeleton() {
   return (
     <Page>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-16" aria-hidden>
-        <Skeleton className="aspect-[3/4]" />
-        <div className="flex flex-col gap-5">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-14 w-3/4" />
-          <Skeleton className="h-5 w-1/2" />
-          <Skeleton className="h-24" />
+      <div className="flex flex-col gap-4" aria-hidden>
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-14 w-2/3" />
+        <Skeleton className="h-5 w-1/3" />
+        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+          <Skeleton className="aspect-video" />
+          <Skeleton className="h-40" />
         </div>
       </div>
     </Page>

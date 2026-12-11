@@ -84,7 +84,7 @@ function DetailsForm({ user }: { user: User }) {
           Save changes
         </Button>
         {saved && (
-          <p role="status" className="animate-enter text-sm text-accent">
+          <p role="status" className="animate-enter text-sm text-tone-ink">
             Saved.
           </p>
         )}

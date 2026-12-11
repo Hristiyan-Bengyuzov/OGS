@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import type { GameSort } from '@/api/types'
 import { GameGrid, GameGridSkeleton } from '@/components/GameCard'
 import { Page } from '@/components/Layout'
@@ -50,7 +50,6 @@ export default function Games() {
     timer.current = setTimeout(() => url.set({ search: value.trim() }), 300)
   }
 
-  const activeGenre = filters.genreId
   const hasFilters = !!(filters.search || filters.genreId || filters.publisherId || filters.minPrice !== undefined || filters.maxPrice !== undefined)
 
   return (
@@ -97,7 +96,18 @@ export default function Games() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="w-full sm:w-52">
+          <label className="w-[calc(50%-0.375rem)] sm:w-52">
+            <span className="sr-only">Genre</span>
+            <select className="field" value={url.get('genreId')} onChange={(e) => url.set({ genreId: e.target.value })}>
+              <option value="">All genres</option>
+              {genres.data?.items.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="w-[calc(50%-0.375rem)] sm:w-52">
             <span className="sr-only">Publisher</span>
             <select className="field" value={url.get('publisherId')} onChange={(e) => url.set({ publisherId: e.target.value })}>
               <option value="">All publishers</option>
@@ -147,16 +157,6 @@ export default function Games() {
           )}
         </div>
 
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Genre">
-          <GenreChip active={!activeGenre} onClick={() => url.set({ genreId: '' })}>
-            All genres
-          </GenreChip>
-          {genres.data?.items.map((g) => (
-            <GenreChip key={g.id} active={activeGenre === g.id} onClick={() => url.set({ genreId: g.id })}>
-              {g.name}
-            </GenreChip>
-          ))}
-        </div>
       </div>
 
       {games.isError ? (
@@ -177,16 +177,3 @@ export default function Games() {
   )
 }
 
-function GenreChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`press h-8 shrink-0 rounded-full border px-3.5 text-sm ${
-        active ? 'border-ink bg-ink text-ground' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
