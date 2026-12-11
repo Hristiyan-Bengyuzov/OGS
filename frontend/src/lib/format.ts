@@ -1,14 +1,14 @@
 const moneyFormats = new Map<string, Intl.NumberFormat>()
 
-// Prices come from the API in minor units (1999 = 19.99).
-export function money(amount: number, currency = 'USD') {
+// Prices come from the API in minor units (1999 = 19.99). Store prices of 0 read "Free"; documents pass free = false.
+export function money(amount: number, currency = 'USD', free = true) {
   const code = currency.toUpperCase()
   let format = moneyFormats.get(code)
   if (!format) {
     format = new Intl.NumberFormat(undefined, { style: 'currency', currency: code })
     moneyFormats.set(code, format)
   }
-  return amount === 0 ? 'Free' : format.format(amount / 100)
+  return amount === 0 && free ? 'Free' : format.format(amount / 100)
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })

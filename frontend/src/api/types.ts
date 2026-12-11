@@ -305,7 +305,8 @@ export interface Order {
 }
 
 export interface CheckoutResponse {
-  checkoutUrl: string
+  // Absent for a free order, which is paid at once.
+  checkoutUrl?: string
   order: Order
 }
 
@@ -345,12 +346,13 @@ export interface Receipt {
   issuedAt: string
   billingName: string
   billingEmail: string
-  billingCountry: string
+  billingCountry: string | null
   paymentMethod: string
-  cardBrand: string
-  cardLast4: string
+  cardBrand: string | null
+  cardLast4: string | null
   currency: string
   subtotal: number
+  // Basis points: 2000 is 20%.
   taxRate: number
   taxAmount: number
   total: number
