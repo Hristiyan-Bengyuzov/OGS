@@ -14,5 +14,8 @@ export const keys = {
   receipts: (filters?: object) => ['receipts', filters ?? {}] as const,
   receipt: (id: number) => ['receipt', id] as const,
   refunds: (filters?: object) => ['refunds', filters ?? {}] as const,
+  refund: (id: number) => ['refund', id] as const,
+  moderation: (filters?: object) => ['moderation', filters ?? {}] as const,
+  users: (filters?: object) => ['users', filters ?? {}] as const,
   user: (id: number) => ['user', id] as const,
 }

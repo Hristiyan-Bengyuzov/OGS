@@ -187,14 +187,15 @@ export interface ReviewRequest {
   text: string
 }
 
-export interface ModerationReview extends Review {
+export interface ModerationReview extends Omit<Review, 'gameId'> {
   game: { id: ID; title: string }
-  abuseProbability: number
-  sentimentScore: number
+  // null when Jev could not check the review
+  abuseProbability: number | null
+  sentimentScore: number | null
   decisionSource: DecisionSource
-  outcome: 'auto' | 'escalated'
-  moderatedAt?: string
-  moderatedById?: ID
+  outcome: 'auto' | 'escalated' | null
+  moderatedAt?: string | null
+  moderatedById?: ID | null
 }
 
 export interface ModerationFilters extends ListParams {
@@ -381,22 +382,24 @@ export interface Refund {
   status: RefundStatus
   amount: number
   currency: string
-  decisionSource?: DecisionSource
-  decidedAt?: string
-  decidedById?: ID
+  decisionSource?: DecisionSource | null
+  decidedAt?: string | null
+  decidedById?: ID | null
+  // Administrators only. The values are null when Jev did not check the request.
   analysis?: {
-    abuseProbability: number
-    reasonCategory: string
-    reasonProbability: number
-    outcome: 'auto' | 'escalated'
-  }
+    abuseProbability: number | null
+    reasonCategory: RefundReason | null
+    reasonProbability: number | null
+    outcome: 'auto' | 'escalated' | null
+  } | null
+  // Administrators only, and only on a single refund, not in the list.
   customer?: {
-    paidAt: string
+    paidAt: string | null
     downloadCount: number
     approvedRefunds: number
     pendingRefunds: number
     rejectedRefunds: number
-  }
+  } | null
   createdAt: string
   updatedAt: string
 }

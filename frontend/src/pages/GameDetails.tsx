@@ -11,21 +11,12 @@ import { StarInput, Stars } from '@/components/Stars'
 import { ErrorState, Skeleton } from '@/components/States'
 import { useAuth } from '@/lib/auth'
 import { useCart } from '@/lib/cart'
-import { date, money, plural } from '@/lib/format'
+import { date, money, plural, sentimentLabel } from '@/lib/format'
 import { useOwnedGameIds } from '@/queries/account'
 import { useGame, useGuides, useReviews } from '@/queries/catalog'
 import { useReviewMutations } from '@/queries/reviews'
 
 const REVIEWS = 10
-
-// Sentiment is scored 0 to 4 by Jev.
-function sentimentLabel(score: number) {
-  if (score < 0.8) return 'Very negative'
-  if (score < 1.6) return 'Negative'
-  if (score < 2.4) return 'Mixed'
-  if (score < 3.2) return 'Positive'
-  return 'Very positive'
-}
 
 export default function GameDetails() {
   const id = Number(useParams().gameId)
