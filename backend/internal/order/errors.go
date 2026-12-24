@@ -11,4 +11,5 @@ var (
 	ErrTooCheap          = apperr.Validation(map[string]string{"gameIds": "must be free or add up to at least 0.50"})
 	ErrInvalidWebhook    = apperr.Invalid("invalid webhook signature", nil)
 	ErrPaymentInProgress = apperr.Conflict("a payment for one of these games is already in progress")
+	ErrPaymentsOff       = apperr.Unavailable("payments are not set up on this server yet")
 )

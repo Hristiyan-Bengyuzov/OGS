@@ -8,6 +8,7 @@ const (
 	KindConflict
 	KindUnauthorized
 	KindForbidden
+	KindUnavailable
 )
 
 type Error struct {
@@ -42,4 +43,8 @@ func Unauthorized(message string) *Error {
 
 func Forbidden(message string) *Error {
 	return &Error{Kind: KindForbidden, Message: message}
+}
+
+func Unavailable(message string) *Error {
+	return &Error{Kind: KindUnavailable, Message: message}
 }

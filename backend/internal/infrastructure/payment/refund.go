@@ -54,6 +54,9 @@ func (s *Stripe) FindRefund(ctx context.Context, p refund.Payout) (string, error
 }
 
 func (s *Stripe) findRefund(ctx context.Context, p refund.Payout) (id string, failed int, err error) {
+	if !s.Configured() {
+		return "", 0, refund.ErrPaymentsOff
+	}
 	params := &stripe.RefundListParams{PaymentIntent: stripe.String(p.PaymentIntentID)}
 	params.Limit = stripe.Int64(100)
 	for rf, err := range s.client.V1Refunds.List(ctx, params).All(ctx) {

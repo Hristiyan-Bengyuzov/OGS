@@ -58,6 +58,8 @@ func status(kind apperr.Kind) int {
 		return http.StatusUnauthorized
 	case apperr.KindForbidden:
 		return http.StatusForbidden
+	case apperr.KindUnavailable:
+		return http.StatusServiceUnavailable
 	default:
 		return http.StatusInternalServerError
 	}

@@ -115,6 +115,7 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 // @Failure      401   {object}  httpx.ErrorResponse
 // @Failure      403   {object}  httpx.ErrorResponse
 // @Failure      409   {object}  httpx.ErrorResponse  "The customer already owns one of the games, or is paying for one of them right now"
+// @Failure      503   {object}  httpx.ErrorResponse  "Stripe is not configured on this server; free orders still work"
 // @Router       /orders [post]
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	var req dto.CreateOrderRequest

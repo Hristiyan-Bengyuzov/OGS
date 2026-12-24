@@ -16,6 +16,7 @@ var (
 	ErrAlreadyDecided   = apperr.Conflict("this refund request has already been decided")
 	ErrAlreadyRefunded  = apperr.Conflict("the money for this request has already been returned. approve it to finish the refund")
 	ErrPaymentRefused   = apperr.Conflict("the payment provider refused the refund. check the payment there")
+	ErrPaymentsOff      = apperr.Unavailable("payments are not set up on this server, so no refund can be sent")
 
 	ErrDownloaded = errors.New("the game was downloaded while the refund was being approved")
 )

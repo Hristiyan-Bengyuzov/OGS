@@ -114,6 +114,9 @@ func (s *Service) Checkout(ctx context.Context, actor auth.Identity, req dto.Cre
 	if o.TotalAmount > 0 && o.TotalAmount < minCheckoutAmount {
 		return nil, ErrTooCheap
 	}
+	if o.TotalAmount > 0 && !s.payments.Configured() {
+		return nil, ErrPaymentsOff
+	}
 
 	u, err := s.users.GetByID(ctx, actor.UserID)
 	if err != nil {
