@@ -26,19 +26,22 @@ func toResponse(g *Game, coverURL func(key string) string) dto.GameResponse {
 		}
 	}
 	return dto.GameResponse{
-		ID:          g.ID,
-		Title:       g.Title,
-		Description: g.Description,
-		Price:       g.Price,
-		Currency:    g.Currency,
-		ReleaseDate: g.ReleaseDate.Format(dateLayout),
-		AgeRating:   g.AgeRating,
-		Publisher:   dto.GamePublisher{ID: g.Publisher.ID, Name: g.Publisher.Name},
-		Genres:      genres,
-		CoverURL:    cover,
-		File:        file,
-		CreatedAt:   g.CreatedAt,
-		UpdatedAt:   g.UpdatedAt,
+		ID:               g.ID,
+		Title:            g.Title,
+		Description:      g.Description,
+		Price:            g.Price,
+		AverageRating:    g.Rating.Average,
+		AverageSentiment: g.Rating.Sentiment,
+		ReviewCount:      g.Rating.ReviewCount,
+		Currency:         g.Currency,
+		ReleaseDate:      g.ReleaseDate.Format(dateLayout),
+		AgeRating:        g.AgeRating,
+		Publisher:        dto.GamePublisher{ID: g.Publisher.ID, Name: g.Publisher.Name},
+		Genres:           genres,
+		CoverURL:         cover,
+		File:             file,
+		CreatedAt:        g.CreatedAt,
+		UpdatedAt:        g.UpdatedAt,
 	}
 }
 

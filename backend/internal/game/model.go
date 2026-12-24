@@ -23,9 +23,16 @@ type Game struct {
 	Genres      []genre.Genre       `gorm:"many2many:game_genres" json:"genres"`
 	Cover       *Cover              `gorm:"foreignKey:GameID;constraint:OnDelete:CASCADE" json:"-"`
 	File        *File               `gorm:"foreignKey:GameID;constraint:OnDelete:CASCADE" json:"-"`
+	Rating      Rating              `gorm:"-" json:"-"`
 	CreatedAt   time.Time           `json:"createdAt"`
 	UpdatedAt   time.Time           `json:"updatedAt"`
 	DeletedAt   gorm.DeletedAt      `gorm:"index" json:"-"`
+}
+
+type Rating struct {
+	Average     *float64
+	Sentiment   *float64
+	ReviewCount int64
 }
 
 type Cover struct {

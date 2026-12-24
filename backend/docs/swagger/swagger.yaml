@@ -324,6 +324,12 @@ definitions:
       ageRating:
         example: PEGI 12
         type: string
+      averageRating:
+        example: 4.35
+        type: number
+      averageSentiment:
+        example: 3.12
+        type: number
       coverUrl:
         example: http://localhost:9000/ogs-public/covers/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png
         type: string
@@ -354,6 +360,9 @@ definitions:
         example: "2011-04-19"
         format: date
         type: string
+      reviewCount:
+        example: 42
+        type: integer
       title:
         example: Portal 2
         type: string
@@ -1603,8 +1612,10 @@ paths:
   /games:
     get:
       description: Returns a page of games with their publisher and genres. The search
-        matches any part of the title, ignoring case. Prices are in cents. Sorted
-        by title by default.
+        matches any part of the title, ignoring case. Prices are in cents. averageRating
+        (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that
+        are not hidden; the averages are null when there is nothing to average, and
+        games without reviews sort as rating 0. Sorted by title by default.
       parameters:
       - description: Part of the title
         in: query
@@ -1649,6 +1660,7 @@ paths:
         - id
         - title
         - price
+        - rating
         - releaseDate
         - createdAt
         - updatedAt
@@ -3452,6 +3464,7 @@ paths:
         - id
         - title
         - price
+        - rating
         - releaseDate
         - createdAt
         - updatedAt

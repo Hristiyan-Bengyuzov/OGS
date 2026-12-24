@@ -9,12 +9,20 @@ import (
 	"ogs/internal/game"
 	"ogs/internal/genre"
 	"ogs/internal/platform/crud"
+	"ogs/internal/review"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 var _ game.Repository = (*Postgres)(nil)
+
+const sortByRating = "rating"
+
+const ratingTotals = `LEFT JOIN LATERAL (
+SELECT coalesce(avg(rating), 0) AS average_rating
+FROM reviews WHERE reviews.game_id = games.id AND reviews.status <> ?
+) AS rating_totals ON true`
 
 type Postgres struct {
 	*crud.GormRepository[game.Game]
@@ -28,6 +36,7 @@ func NewPostgres(db *gorm.DB) *Postgres {
 				"id":          "id",
 				"title":       "title",
 				"price":       "price",
+				sortByRating:  "average_rating",
 				"releaseDate": "release_date",
 				"createdAt":   "created_at",
 				"updatedAt":   "updated_at",
@@ -45,6 +54,9 @@ func (r *Postgres) List(ctx context.Context, opts crud.ListOptions) (crud.Page[g
 
 func (r *Postgres) ListFiltered(ctx context.Context, filter game.Filter, opts crud.ListOptions) (crud.Page[game.Game], error) {
 	page, err := r.GormRepository.ListFiltered(ctx, opts, func(tx *gorm.DB) *gorm.DB {
+		if opts.OrderBy == sortByRating {
+			tx = tx.Joins(ratingTotals, review.StatusHidden)
+		}
 		if filter.Search != "" {
 			tx = tx.Where("title ILIKE ?", contains(filter.Search))
 		}
@@ -80,6 +92,11 @@ func (r *Postgres) GetByID(ctx context.Context, id uint) (*game.Game, error) {
 	if err != nil {
 		return nil, fmt.Errorf("get game %d: %w", id, err)
 	}
+	ratings, err := r.ratings(ctx, []uint{id})
+	if err != nil {
+		return nil, err
+	}
+	g.Rating = ratings[id]
 	return &g, nil
 }
 
@@ -129,11 +146,16 @@ func (r *Postgres) loadAssociations(ctx context.Context, games []game.Game) erro
 	if err := r.withAssociations(r.db.WithContext(ctx)).Find(&loaded, ids).Error; err != nil {
 		return fmt.Errorf("load game associations: %w", err)
 	}
+	ratings, err := r.ratings(ctx, ids)
+	if err != nil {
+		return err
+	}
 	byID := make(map[uint]*game.Game, len(loaded))
 	for i := range loaded {
 		byID[loaded[i].ID] = &loaded[i]
 	}
 	for i := range games {
+		games[i].Rating = ratings[games[i].ID]
 		if l, ok := byID[games[i].ID]; ok {
 			games[i].Publisher = l.Publisher
 			games[i].Genres = l.Genres
@@ -142,6 +164,26 @@ func (r *Postgres) loadAssociations(ctx context.Context, games []game.Game) erro
 		}
 	}
 	return nil
+}
+
+func (r *Postgres) ratings(ctx context.Context, gameIDs []uint) (map[uint]game.Rating, error) {
+	var totals []struct {
+		GameID      uint
+		Average     *float64
+		Sentiment   *float64
+		ReviewCount int64
+	}
+	err := r.db.WithContext(ctx).Model(&review.Review{}).
+		Select("game_id, round(avg(rating), 2) AS average, round(avg(ai_sentiment_score), 2) AS sentiment, count(*) AS review_count").
+		Where("game_id IN ? AND status <> ?", gameIDs, review.StatusHidden).Group("game_id").Scan(&totals).Error
+	if err != nil {
+		return nil, fmt.Errorf("load game ratings: %w", err)
+	}
+	ratings := make(map[uint]game.Rating, len(totals))
+	for _, t := range totals {
+		ratings[t.GameID] = game.Rating{Average: t.Average, Sentiment: t.Sentiment, ReviewCount: t.ReviewCount}
+	}
+	return ratings, nil
 }
 
 func (r *Postgres) withAssociations(tx *gorm.DB) *gorm.DB {
