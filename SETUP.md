@@ -21,8 +21,9 @@ Run it from the repository root. Both scripts do the same. They start everything
 1. MinIO, unless something already answers on port 9000
 2. the Stripe webhook listener, if you have a Stripe key
 3. the database migration, which also creates the first administrator and the storage buckets
-4. the API
-5. the frontend
+4. the starter catalog, the first time only
+5. the API
+6. the frontend
 
 | What | Address |
 |---|---|
@@ -109,13 +110,16 @@ Two people can use keys of the same Stripe account. Each API ignores payments it
 
 Without a key nothing breaks, but more is left to you: every review is marked for your check in **Moderation**, refunds that the policy doesn't approve wait in **Refunds**, and there are no genre suggestions.
 
-## Fill the empty store
+## The starter catalog
 
-In the admin pages, under **Catalog**:
+A new store isn't empty. The first start adds 38 genres, 6 publishers and 48 games with covers. This is `go run ./cmd/seed`, which the start script runs for you.
 
-1. **Genres:** add a few.
-2. **Publishers:** add at least one. Every game needs a publisher.
-3. **Games:** choose **Add game** and save. The editor stays open so you can add the cover and the game file.
+- **It happens once per database.** Anything you change or delete afterwards stays that way.
+- **Existing entries are kept.** A genre, publisher or game that already has the same name isn't added again.
+- **Covers are downloaded from Steam's image server,** so the first start needs internet. Without it the games are added anyway, and the next start gets the covers.
+- **There are no game files.** Upload them in the admin pages under **Catalog** > **Games**. A game without a file can be bought but not downloaded.
+
+To change the list, edit `catalog.go` and `catalog_games.go` in `backend/internal/infrastructure/seed`. A database that already has the starter catalog doesn't get the new entries.
 
 ## When something doesn't start
 
@@ -135,6 +139,7 @@ These work on every system:
 ```bash
 cd backend
 go run ./cmd/migrate
+go run ./cmd/seed
 go run ./cmd/api
 ```
 

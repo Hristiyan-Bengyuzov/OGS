@@ -94,6 +94,9 @@ try {
         Write-Step 'Updating the database and buckets'
         go run ./cmd/migrate
         if ($LASTEXITCODE -ne 0) { throw 'The migration failed. Its message is above.' }
+        Write-Step 'Filling the store with the starter catalog (first time only)'
+        go run ./cmd/seed
+        if ($LASTEXITCODE -ne 0) { throw 'The starter catalog could not be added. The message is above.' }
         Write-Step 'Building the API'
         go build -o .tools/ogs-api.exe ./cmd/api
         if ($LASTEXITCODE -ne 0) { throw 'The API does not build. The compiler messages are above.' }
