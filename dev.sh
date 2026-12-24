@@ -103,6 +103,8 @@ fi
 cd "$backend"
 step 'Updating the database and buckets'
 go run ./cmd/migrate || fail 'The migration failed. Its message is above.'
+step 'Filling the store with the starter catalog (first time only)'
+go run ./cmd/seed || fail 'The starter catalog could not be added. The message is above.'
 step 'Building the API'
 go build -o .tools/ogs-api ./cmd/api || fail 'The API does not build. The compiler messages are above.'
 .tools/ogs-api &
