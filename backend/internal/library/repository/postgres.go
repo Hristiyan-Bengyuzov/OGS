@@ -89,7 +89,7 @@ func (r *Postgres) loadGames(ctx context.Context, entries []library.LibraryEntry
 	}
 	var games []game.Game
 	err := r.db.WithContext(ctx).Unscoped().
-		Preload("Publisher").Preload("Cover").Preload("File").
+		Preload("Publisher", unscoped).Preload("Cover").Preload("File").
 		Find(&games, ids).Error
 	if err != nil {
 		return fmt.Errorf("load library games: %w", err)
@@ -102,4 +102,8 @@ func (r *Postgres) loadGames(ctx context.Context, entries []library.LibraryEntry
 		entries[i].Game = byID[entries[i].GameID]
 	}
 	return nil
+}
+
+func unscoped(tx *gorm.DB) *gorm.DB {
+	return tx.Unscoped()
 }
