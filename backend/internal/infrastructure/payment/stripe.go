@@ -38,6 +38,10 @@ func NewStripe(cfg Config) *Stripe {
 	return &Stripe{client: stripe.NewClient(cfg.SecretKey), cfg: cfg}
 }
 
+func (s *Stripe) Configured() bool {
+	return s.cfg.SecretKey != "" && s.cfg.WebhookSecret != ""
+}
+
 func (s *Stripe) CreateCheckout(ctx context.Context, req order.CheckoutRequest) (order.CheckoutSession, error) {
 	orderID := strconv.FormatUint(uint64(req.OrderID), 10)
 	currency := strings.ToLower(req.Currency)
@@ -72,6 +76,9 @@ func (s *Stripe) CreateCheckout(ctx context.Context, req order.CheckoutRequest) 
 }
 
 func (s *Stripe) ParseEvent(payload []byte, signature string) (order.PaymentEvent, error) {
+	if !s.Configured() {
+		return order.PaymentEvent{}, order.ErrInvalidWebhook
+	}
 	event, err := webhook.ConstructEventWithOptions(payload, signature, s.cfg.WebhookSecret, webhook.ConstructEventOptions{
 		IgnoreAPIVersionMismatch: true,
 	})

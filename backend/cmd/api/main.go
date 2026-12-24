@@ -101,6 +101,9 @@ func run() error {
 	events := dashboard.NewService(dashboardrepo.NewPostgres(db), hub)
 
 	payments := payment.NewStripe(cfg.Stripe)
+	if !payments.Configured() {
+		slog.Warn("STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are not set, payments are turned off")
+	}
 	games := gamerepo.NewPostgres(db)
 	genres := genrerepo.NewPostgres(db)
 	publishers := publisherrepo.NewPostgres(db)

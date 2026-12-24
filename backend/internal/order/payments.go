@@ -11,6 +11,7 @@ const (
 )
 
 type Payments interface {
+	Configured() bool
 	CreateCheckout(ctx context.Context, req CheckoutRequest) (CheckoutSession, error)
 	ParseEvent(payload []byte, signature string) (PaymentEvent, error)
 	GetPaidSession(ctx context.Context, sessionID string) (PaidSession, error)

@@ -128,8 +128,8 @@ func Load() (Config, error) {
 	if cfg.Storage.AccessKey == "" || cfg.Storage.SecretKey == "" {
 		return Config{}, errors.New("MINIO_ACCESS_KEY and MINIO_SECRET_KEY are not set (put them in backend/.env, see .env.example)")
 	}
-	if cfg.Stripe.SecretKey == "" || cfg.Stripe.WebhookSecret == "" {
-		return Config{}, errors.New("STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are not set (put them in backend/.env, see .env.example)")
+	if (cfg.Stripe.SecretKey == "") != (cfg.Stripe.WebhookSecret == "") {
+		return Config{}, errors.New("set both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to take payments, or neither to run without them")
 	}
 	if (cfg.Admin.Email == "") != (cfg.Admin.Password == "") {
 		return Config{}, errors.New("set both ADMIN_EMAIL and ADMIN_PASSWORD to seed the first administrator, or neither")
