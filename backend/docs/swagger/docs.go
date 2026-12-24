@@ -234,7 +234,7 @@ const docTemplate = `{
         },
         "/games": {
             "get": {
-                "description": "Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. Sorted by title by default.",
+                "description": "Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. averageRating (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that are not hidden; the averages are null when there is nothing to average, and games without reviews sort as rating 0. Sorted by title by default.",
                 "produces": [
                     "application/json"
                 ],
@@ -299,6 +299,7 @@ const docTemplate = `{
                             "id",
                             "title",
                             "price",
+                            "rating",
                             "releaseDate",
                             "createdAt",
                             "updatedAt"
@@ -2926,6 +2927,7 @@ const docTemplate = `{
                             "id",
                             "title",
                             "price",
+                            "rating",
                             "releaseDate",
                             "createdAt",
                             "updatedAt"
@@ -4527,6 +4529,14 @@ const docTemplate = `{
                     "type": "string",
                     "example": "PEGI 12"
                 },
+                "averageRating": {
+                    "type": "number",
+                    "example": 4.35
+                },
+                "averageSentiment": {
+                    "type": "number",
+                    "example": 3.12
+                },
                 "coverUrl": {
                     "type": "string",
                     "example": "http://localhost:9000/ogs-public/covers/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png"
@@ -4567,6 +4577,10 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date",
                     "example": "2011-04-19"
+                },
+                "reviewCount": {
+                    "type": "integer",
+                    "example": 42
                 },
                 "title": {
                     "type": "string",
