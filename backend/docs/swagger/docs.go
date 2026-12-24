@@ -2327,6 +2327,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
+                    },
+                    "429": {
+                        "description": "More than 10 login attempts a minute from one address",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
                     }
                 }
             }
@@ -3506,6 +3512,12 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "A user with this e-mail already exists",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "More than 5 registrations a minute from one address",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
