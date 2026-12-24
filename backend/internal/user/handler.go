@@ -10,6 +10,11 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+const (
+	loginsPerMinute        = 10
+	registrationsPerMinute = 5
+)
+
 type Handler struct {
 	service *Service
 }
@@ -19,8 +24,8 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) AuthRoutes(r chi.Router) {
-	r.Post("/register", h.register)
-	r.Post("/login", h.login)
+	r.With(httpx.LimitPerMinute(registrationsPerMinute)).Post("/register", h.register)
+	r.With(httpx.LimitPerMinute(loginsPerMinute)).Post("/login", h.login)
 	r.With(auth.RequireAuth).Post("/logout", h.logout)
 }
 
@@ -47,6 +52,7 @@ func (h *Handler) Routes() chi.Router {
 // @Success      201   {object}  dto.UserResponse
 // @Failure      400   {object}  httpx.ErrorResponse
 // @Failure      409   {object}  httpx.ErrorResponse  "A user with this e-mail already exists"
+// @Failure      429   {object}  httpx.ErrorResponse  "More than 5 registrations a minute from one address"
 // @Router       /register [post]
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	var req dto.RegisterRequest
@@ -72,6 +78,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 // @Success      200   {object}  dto.LoginResponse
 // @Failure      400   {object}  httpx.ErrorResponse
 // @Failure      401   {object}  httpx.ErrorResponse  "Invalid e-mail or password"
+// @Failure      429   {object}  httpx.ErrorResponse  "More than 10 login attempts a minute from one address"
 // @Router       /login [post]
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	var req dto.LoginRequest
