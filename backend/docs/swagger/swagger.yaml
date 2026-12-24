@@ -3032,6 +3032,10 @@ paths:
           description: Invalid e-mail or password
           schema:
             $ref: '#/definitions/ErrorResponse'
+        "429":
+          description: More than 10 login attempts a minute from one address
+          schema:
+            $ref: '#/definitions/ErrorResponse'
       summary: Log in
       tags:
       - auth
@@ -3846,6 +3850,10 @@ paths:
             $ref: '#/definitions/ErrorResponse'
         "409":
           description: A user with this e-mail already exists
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "429":
+          description: More than 5 registrations a minute from one address
           schema:
             $ref: '#/definitions/ErrorResponse'
       summary: Register
