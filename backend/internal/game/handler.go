@@ -41,7 +41,7 @@ func (h *Handler) PublisherRoutes(r chi.Router) {
 }
 
 // @Summary      List games
-// @Description  Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. Sorted by title by default.
+// @Description  Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. averageRating (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that are not hidden; the averages are null when there is nothing to average, and games without reviews sort as rating 0. Sorted by title by default.
 // @Tags         games
 // @Produce      json
 // @Param        search       query     string  false  "Part of the title"
@@ -51,7 +51,7 @@ func (h *Handler) PublisherRoutes(r chi.Router) {
 // @Param        maxPrice     query     int     false  "Highest price in cents"                  minimum(0)
 // @Param        limit        query     int     false  "Number of games to return"               default(20)  minimum(1)  maximum(100)
 // @Param        offset       query     int     false  "Number of games to skip"                 default(0)   minimum(0)
-// @Param        orderBy      query     string  false  "Field to order by"                       default(title)  Enums(id, title, price, releaseDate, createdAt, updatedAt)
+// @Param        orderBy      query     string  false  "Field to order by"                       default(title)  Enums(id, title, price, rating, releaseDate, createdAt, updatedAt)
 // @Param        order        query     string  false  "Sort direction"                          default(asc)    Enums(asc, desc)
 // @Success      200          {object}  dto.GameListResponse
 // @Failure      400          {object}  httpx.ErrorResponse
@@ -85,7 +85,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 // @Param        publisherId  path      int     true   "Publisher ID"
 // @Param        limit        query     int     false  "Number of games to return"  default(20)  minimum(1)  maximum(100)
 // @Param        offset       query     int     false  "Number of games to skip"    default(0)   minimum(0)
-// @Param        orderBy      query     string  false  "Field to order by"          default(title)  Enums(id, title, price, releaseDate, createdAt, updatedAt)
+// @Param        orderBy      query     string  false  "Field to order by"          default(title)  Enums(id, title, price, rating, releaseDate, createdAt, updatedAt)
 // @Param        order        query     string  false  "Sort direction"             default(asc)    Enums(asc, desc)
 // @Success      200          {object}  dto.GameListResponse
 // @Failure      400          {object}  httpx.ErrorResponse

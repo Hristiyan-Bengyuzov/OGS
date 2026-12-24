@@ -3,19 +3,22 @@ package dto
 import "time"
 
 type GameResponse struct {
-	ID          uint          `json:"id" example:"1"`
-	Title       string        `json:"title" example:"Portal 2"`
-	Description string        `json:"description" example:"A first-person puzzle game built around a portal gun."`
-	Price       int64         `json:"price" example:"1999"`
-	Currency    string        `json:"currency" example:"USD"`
-	ReleaseDate string        `json:"releaseDate" format:"date" example:"2011-04-19"`
-	AgeRating   string        `json:"ageRating" example:"PEGI 12"`
-	Publisher   GamePublisher `json:"publisher"`
-	Genres      []GameGenre   `json:"genres"`
-	CoverURL    *string       `json:"coverUrl" example:"http://localhost:9000/ogs-public/covers/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png"`
-	File        *GameFile     `json:"file"`
-	CreatedAt   time.Time     `json:"createdAt" example:"2026-11-08T12:00:00Z"`
-	UpdatedAt   time.Time     `json:"updatedAt" example:"2026-11-08T12:00:00Z"`
+	ID               uint          `json:"id" example:"1"`
+	Title            string        `json:"title" example:"Portal 2"`
+	Description      string        `json:"description" example:"A first-person puzzle game built around a portal gun."`
+	Price            int64         `json:"price" example:"1999"`
+	AverageRating    *float64      `json:"averageRating" example:"4.35"`
+	AverageSentiment *float64      `json:"averageSentiment" example:"3.12"`
+	ReviewCount      int64         `json:"reviewCount" example:"42"`
+	Currency         string        `json:"currency" example:"USD"`
+	ReleaseDate      string        `json:"releaseDate" format:"date" example:"2011-04-19"`
+	AgeRating        string        `json:"ageRating" example:"PEGI 12"`
+	Publisher        GamePublisher `json:"publisher"`
+	Genres           []GameGenre   `json:"genres"`
+	CoverURL         *string       `json:"coverUrl" example:"http://localhost:9000/ogs-public/covers/1/9f1c2e7a4b5d6c8e0f1a2b3c4d5e6f70.png"`
+	File             *GameFile     `json:"file"`
+	CreatedAt        time.Time     `json:"createdAt" example:"2026-11-08T12:00:00Z"`
+	UpdatedAt        time.Time     `json:"updatedAt" example:"2026-11-08T12:00:00Z"`
 } // @name GameResponse
 
 type GameFile struct {
