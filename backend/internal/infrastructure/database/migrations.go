@@ -6,6 +6,7 @@ import (
 	"ogs/internal/game"
 	"ogs/internal/genre"
 	"ogs/internal/guide"
+	"ogs/internal/infrastructure/seed"
 	"ogs/internal/library"
 	"ogs/internal/order"
 	"ogs/internal/publisher"
@@ -35,6 +36,7 @@ var Models = []any{
 	&guide.Section{},
 	&guide.Image{},
 	&guide.Vote{},
+	&seed.Record{},
 }
 
 func Migrate(db *gorm.DB) error {
