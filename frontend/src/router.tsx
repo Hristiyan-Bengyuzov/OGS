@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from '@/components/Layout'
 import { RequireAuth } from '@/components/RequireAuth'
 import About from '@/pages/About'
@@ -44,6 +44,25 @@ export const router = createBrowserRouter([
         ],
       },
       { element: <RequireAuth role="customer" />, children: [{ path: 'library', element: <Library /> }] },
+      // Loaded on demand, so customers never download the admin pages.
+      {
+        path: 'admin',
+        element: <RequireAuth role="administrator" />,
+        HydrateFallback: () => null,
+        children: [
+          {
+            lazy: async () => ({ Component: (await import('@/pages/admin/AdminLayout')).default }),
+            children: [
+              { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+              { path: 'dashboard', lazy: async () => ({ Component: (await import('@/pages/admin/Dashboard')).default }) },
+              { path: 'catalog', lazy: async () => ({ Component: (await import('@/pages/admin/Catalog')).default }) },
+              { path: 'moderation', lazy: async () => ({ Component: (await import('@/pages/admin/Moderation')).default }) },
+              { path: 'refunds', lazy: async () => ({ Component: (await import('@/pages/admin/Refunds')).default }) },
+              { path: 'users', lazy: async () => ({ Component: (await import('@/pages/admin/Users')).default }) },
+            ],
+          },
+        ],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -26,5 +26,6 @@ npm run lint
 | `src/lib` | auth and cart providers, formatters, the query client |
 | `src/components` | layout and shared UI |
 | `src/pages` | one file per route in `src/router.tsx` |
+| `src/pages/admin` | the administrator pages, loaded only when an administrator opens them |
 
 Components never call axios or `useEffect` for data: they use a hook from `src/queries`, which calls a service.
