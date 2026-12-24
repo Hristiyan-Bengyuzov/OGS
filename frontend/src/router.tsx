@@ -6,7 +6,6 @@ import Checkout from '@/pages/Checkout'
 import GameDetails from '@/pages/GameDetails'
 import GameGuides from '@/pages/GameGuides'
 import Games from '@/pages/Games'
-import Guide from '@/pages/Guide'
 import Home from '@/pages/Home'
 import Library from '@/pages/Library'
 import Login from '@/pages/Login'
@@ -27,7 +26,8 @@ export const router = createBrowserRouter([
       { path: 'games', element: <Games /> },
       { path: 'games/:gameId', element: <GameDetails /> },
       { path: 'games/:gameId/guides', element: <GameGuides /> },
-      { path: 'guides/:guideId', element: <Guide /> },
+      // Loaded on demand: only this page needs the Markdown renderer.
+      { path: 'guides/:guideId', HydrateFallback: () => null, lazy: async () => ({ Component: (await import('@/pages/Guide')).default }) },
       { path: 'publishers', element: <Publishers /> },
       { path: 'publishers/:publisherId', element: <PublisherDetails /> },
       { path: 'about', element: <About /> },
