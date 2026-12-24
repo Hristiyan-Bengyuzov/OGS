@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Game } from '@/api/types'
 import { money, year } from '@/lib/format'
@@ -16,6 +17,13 @@ export function GameCard({ game, owned }: { game: Game; owned?: boolean }) {
           <p className="truncate text-sm text-ink-3">
             {game.publisher.name} · {year(game.releaseDate)}
           </p>
+          {game.averageRating !== null && (
+            <p className="tabular mt-0.5 flex items-center gap-1 text-sm text-ink-2">
+              <Star className="size-3.5 fill-accent text-warn" aria-hidden />
+              <span className="sr-only">Rated</span> {game.averageRating.toFixed(1)}
+              <span className="text-ink-3">({game.reviewCount})</span>
+            </p>
+          )}
         </div>
         <p className="tabular shrink-0 text-[0.9375rem] font-medium">
           {owned ? <span className="text-tone-ink">Owned</span> : money(game.price, game.currency)}

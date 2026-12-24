@@ -12,12 +12,14 @@ import { money, plural } from '@/lib/format'
 export default function Home() {
   const { user } = useAuth()
   const newest = useGames({ orderBy: 'releaseDate', order: 'desc', limit: 8 })
-  const cheapest = useGames({ orderBy: 'price', order: 'asc', limit: 4 })
+  const topRated = useGames({ orderBy: 'rating', order: 'desc', limit: 4 })
   const publishers = usePublishers({ limit: 1 })
   const owned = useOwnedGameIds()
 
   const heroGames = newest.data?.items.slice(0, 3) ?? []
   const total = newest.data?.total
+  // Games without reviews sort last, but a small catalog can still reach them.
+  const rated = topRated.data?.items.filter((g) => g.reviewCount > 0)
 
   return (
     <>
@@ -97,17 +99,20 @@ export default function Home() {
         )}
       </section>
 
-      <section className="bg-tone-soft">
-        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
-          <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h2 className="text-3xl font-semibold sm:text-4xl">Lowest prices</h2>
-            <Link to="/games?orderBy=price&order=asc" className="text-sm text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-              All games by price
-            </Link>
+      {/* Nothing to show until the first review is written. */}
+      {(!rated || rated.length > 0) && !topRated.isError && (
+        <section className="bg-tone-soft">
+          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 className="text-3xl font-semibold sm:text-4xl">Top rated</h2>
+              <Link to="/games?orderBy=rating&order=desc" className="text-sm text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+                All games by rating
+              </Link>
+            </div>
+            {rated ? <GameGrid games={rated} owned={owned.data} /> : <GameGridSkeleton count={4} />}
           </div>
-          {cheapest.data ? <GameGrid games={cheapest.data.items} owned={owned.data} /> : <GameGridSkeleton count={4} />}
-        </div>
-      </section>
+        </section>
+      )}
 
       {!user && (
         <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">

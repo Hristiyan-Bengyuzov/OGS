@@ -75,6 +75,7 @@ export default function PublisherDetails() {
             }}
           >
             <option value="releaseDate:desc">Newest first</option>
+            <option value="rating:desc">Highest rated</option>
             <option value="title:asc">Title, A to Z</option>
             <option value="price:asc">Price, low to high</option>
             <option value="price:desc">Price, high to low</option>

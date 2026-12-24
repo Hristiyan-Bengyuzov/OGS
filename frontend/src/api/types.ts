@@ -112,6 +112,10 @@ export interface Game {
   title: string
   description: string
   price: number
+  // Over the reviews that are not hidden; null while there is nothing to average.
+  averageRating: number | null
+  averageSentiment: number | null
+  reviewCount: number
   currency: string
   ageRating: string
   releaseDate: string
@@ -134,7 +138,7 @@ export interface GameRequest {
   genreIds?: ID[]
 }
 
-export type GameSort = 'title' | 'price' | 'releaseDate' | 'createdAt'
+export type GameSort = 'title' | 'price' | 'rating' | 'releaseDate' | 'createdAt'
 
 export interface GameFilters extends ListParams {
   search?: string

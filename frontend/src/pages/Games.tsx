@@ -13,6 +13,7 @@ const LIMIT = 20
 
 const sorts: { value: string; label: string }[] = [
   { value: 'title:asc', label: 'Title, A to Z' },
+  { value: 'rating:desc', label: 'Highest rated' },
   { value: 'releaseDate:desc', label: 'Newest first' },
   { value: 'releaseDate:asc', label: 'Oldest first' },
   { value: 'price:asc', label: 'Price, low to high' },
