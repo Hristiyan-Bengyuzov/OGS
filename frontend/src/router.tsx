@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from '@/components/Layout'
 import { RequireAuth } from '@/components/RequireAuth'
 import About from '@/pages/About'
@@ -6,7 +6,6 @@ import Checkout from '@/pages/Checkout'
 import GameDetails from '@/pages/GameDetails'
 import GameGuides from '@/pages/GameGuides'
 import Games from '@/pages/Games'
-import Guide from '@/pages/Guide'
 import Home from '@/pages/Home'
 import Library from '@/pages/Library'
 import Login from '@/pages/Login'
@@ -27,7 +26,8 @@ export const router = createBrowserRouter([
       { path: 'games', element: <Games /> },
       { path: 'games/:gameId', element: <GameDetails /> },
       { path: 'games/:gameId/guides', element: <GameGuides /> },
-      { path: 'guides/:guideId', element: <Guide /> },
+      // Loaded on demand: only this page needs the Markdown renderer.
+      { path: 'guides/:guideId', HydrateFallback: () => null, lazy: async () => ({ Component: (await import('@/pages/Guide')).default }) },
       { path: 'publishers', element: <Publishers /> },
       { path: 'publishers/:publisherId', element: <PublisherDetails /> },
       { path: 'about', element: <About /> },
@@ -44,6 +44,25 @@ export const router = createBrowserRouter([
         ],
       },
       { element: <RequireAuth role="customer" />, children: [{ path: 'library', element: <Library /> }] },
+      // Loaded on demand, so customers never download the admin pages.
+      {
+        path: 'admin',
+        element: <RequireAuth role="administrator" />,
+        HydrateFallback: () => null,
+        children: [
+          {
+            lazy: async () => ({ Component: (await import('@/pages/admin/AdminLayout')).default }),
+            children: [
+              { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+              { path: 'dashboard', lazy: async () => ({ Component: (await import('@/pages/admin/Dashboard')).default }) },
+              { path: 'catalog', lazy: async () => ({ Component: (await import('@/pages/admin/Catalog')).default }) },
+              { path: 'moderation', lazy: async () => ({ Component: (await import('@/pages/admin/Moderation')).default }) },
+              { path: 'refunds', lazy: async () => ({ Component: (await import('@/pages/admin/Refunds')).default }) },
+              { path: 'users', lazy: async () => ({ Component: (await import('@/pages/admin/Users')).default }) },
+            ],
+          },
+        ],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

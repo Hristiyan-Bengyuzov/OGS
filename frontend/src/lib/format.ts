@@ -35,3 +35,22 @@ export function bytes(size: number) {
 export function plural(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`
 }
+
+export function percent(share: number) {
+  return `${Math.round(share * 100)}%`
+}
+
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+export function dateTime(value?: string | null) {
+  return value ? dateTimeFormat.format(new Date(value)) : ''
+}
+
+// Sentiment is scored 0 to 4 by Jev.
+export function sentimentLabel(score: number) {
+  if (score < 0.8) return 'Very negative'
+  if (score < 1.6) return 'Negative'
+  if (score < 2.4) return 'Mixed'
+  if (score < 3.2) return 'Positive'
+  return 'Very positive'
+}
