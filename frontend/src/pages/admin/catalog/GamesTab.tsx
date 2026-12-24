@@ -10,8 +10,9 @@ import { Pagination } from '@/components/Pagination'
 import { SearchInput } from '@/components/SearchInput'
 import { EmptyState, ErrorState, Skeleton } from '@/components/States'
 import { money, year } from '@/lib/format'
+import { discardDraft, getDraft, isUnsaved, useGameDrafts, type DraftKey } from '@/lib/gameDrafts'
 import { useUrlState } from '@/lib/useUrlState'
-import { useGameMutations, useSuggestGenres } from '@/queries/admin'
+import { useRemoveGame, useSuggestGenres } from '@/queries/admin'
 import { useGame, useGames } from '@/queries/catalog'
 import { GameForm } from './GameForm'
 
@@ -23,16 +24,23 @@ export function GamesTab() {
   const offset = url.num('offset') ?? 0
   const games = useGames({ search: url.get('search') || undefined, orderBy: 'title', order: 'asc', limit: LIMIT, offset })
   const suggest = useSuggestGenres()
+  const drafts = useGameDrafts()
 
   const open = (game: number | 'new' | '') => url.set({ game, offset: offset || '' })
   const editing = url.get('game')
+  // Unsaved changes stay for the next time; a finished editor starts clean.
+  const close = (key: DraftKey) => {
+    const draft = getDraft(key)
+    if (!draft.saving && !isUnsaved(draft)) discardDraft(key)
+    open('')
+  }
 
   return (
     <>
       <div className="mb-6 flex flex-wrap gap-3">
         <SearchInput label="Search by title" value={url.get('search')} onSearch={(search) => url.set({ search })} />
         <Button onClick={() => open('new')}>
-          <Plus className="size-4" /> Add game
+          <Plus className="size-4" /> {isUnsaved(drafts.get('new')) ? 'Continue the new game' : 'Add game'}
         </Button>
       </div>
 
@@ -48,7 +56,7 @@ export function GamesTab() {
         <>
           <ul className={`divide-y divide-line border-y border-line transition-opacity ${games.isPlaceholderData ? 'opacity-60' : ''}`}>
             {games.data.items.map((g) => (
-              <GameRow key={g.id} game={g} onEdit={() => open(g.id)} />
+              <GameRow key={g.id} game={g} unsaved={isUnsaved(drafts.get(g.id))} onEdit={() => open(g.id)} />
             ))}
           </ul>
           <div className="mt-10 flex justify-center">
@@ -58,10 +66,10 @@ export function GamesTab() {
       )}
 
       {editing === 'new' ? (
-        <Dialog title="Add game" onClose={() => open('')}>
+        <Dialog title="Add game" onClose={() => close('new')}>
           <GameForm
             suggest={suggest}
-            onCancel={() => open('')}
+            onClose={() => close('new')}
             onCreated={(game) => {
               if (game.description) suggest.mutate(game.id)
               open(game.id)
@@ -69,7 +77,7 @@ export function GamesTab() {
           />
         </Dialog>
       ) : (
-        Number(editing) > 0 && <EditGame key={editing} id={Number(editing)} suggest={suggest} onClose={() => open('')} />
+        Number(editing) > 0 && <EditGame key={editing} id={Number(editing)} suggest={suggest} onClose={() => close(Number(editing))} />
       )}
     </>
   )
@@ -84,14 +92,14 @@ function EditGame({ id, suggest, onClose }: { id: number; suggest: ReturnType<ty
       ) : !game.data ? (
         <Skeleton className="h-96" />
       ) : (
-        <GameForm game={game.data} suggest={suggest} onCancel={onClose} />
+        <GameForm game={game.data} suggest={suggest} onClose={onClose} />
       )}
     </Dialog>
   )
 }
 
-function GameRow({ game, onEdit }: { game: Game; onEdit: () => void }) {
-  const { remove } = useGameMutations()
+function GameRow({ game, unsaved, onEdit }: { game: Game; unsaved: boolean; onEdit: () => void }) {
+  const remove = useRemoveGame()
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:px-3">
       <div className="w-24 shrink-0">
@@ -110,6 +118,7 @@ function GameRow({ game, onEdit }: { game: Game; onEdit: () => void }) {
           {game.genres.length > 0 && ` · ${game.genres.map((g) => g.name).join(', ')}`}
         </p>
       </div>
+      {unsaved && <Badge tone="tone">Unsaved changes</Badge>}
       {!game.file && <Badge tone="warn">No game file</Badge>}
       <span className="tabular w-20 text-right font-medium">{money(game.price, game.currency)}</span>
       <div className="flex flex-wrap items-center gap-2">

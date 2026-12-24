@@ -25,7 +25,7 @@ npm run lint
 | `src/api` | axios instance (`client.ts`), the session store (`token.ts`) and the API types (`types.ts`, from `backend/docs/swagger`) |
 | `src/services` | one file per API resource; every HTTP call goes through these, never from a component |
 | `src/queries` | React Query hooks over the services, plus the shared query keys |
-| `src/lib` | auth and cart providers, formatters, the query client |
+| `src/lib` | auth and cart providers, formatters, the query client, the cover crop and the unsaved game changes |
 | `src/components` | layout and shared UI |
 | `src/pages` | one file per route in `src/router.tsx` |
 | `src/pages/admin` | the administrator pages, loaded only when an administrator opens them |
