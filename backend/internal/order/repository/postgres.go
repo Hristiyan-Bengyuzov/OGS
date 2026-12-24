@@ -198,7 +198,7 @@ func fulfil(ctx context.Context, tx *gorm.DB, o *order.Order, p order.Purchase) 
 
 	var items []order.OrderItem
 	err = tx.Where("order_id = ?", o.ID).Order("id").
-		Preload("Game", unscoped).Preload("Game.Publisher").Find(&items).Error
+		Preload("Game", unscoped).Preload("Game.Publisher", unscoped).Find(&items).Error
 	if err != nil {
 		return err
 	}
