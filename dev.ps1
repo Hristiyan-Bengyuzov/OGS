@@ -105,7 +105,9 @@ try {
     $process = Start-Tool (Join-Path $tools 'ogs-api.exe') @() $backend
     Wait-Port 8080 $process 'The API'
 
-    if (-not (Test-Path (Join-Path $frontend 'node_modules'))) {
+    # npm notes what it installed in this file, so an older one means that packages were added since.
+    $installed = Get-Item (Join-Path $frontend 'node_modules/.package-lock.json') -Force -ErrorAction SilentlyContinue
+    if (-not $installed -or $installed.LastWriteTime -lt (Get-Item (Join-Path $frontend 'package-lock.json')).LastWriteTime) {
         Write-Step 'Installing the frontend packages'
         Push-Location $frontend
         try { npm.cmd install } finally { Pop-Location }

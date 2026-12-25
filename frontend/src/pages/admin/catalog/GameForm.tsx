@@ -5,7 +5,7 @@ import type { Game, ID } from '@/api/types'
 import { Button } from '@/components/Button'
 import { ConfirmButton } from '@/components/ConfirmButton'
 import { Cover } from '@/components/Cover'
-import { CoverEditor } from '@/components/CoverEditor'
+import { ImageEditor } from '@/components/ImageEditor'
 import { Edited, Field } from '@/components/Field'
 import type { Crop } from '@/lib/crop'
 import { bytes, percent } from '@/lib/format'
@@ -248,7 +248,8 @@ export function GameForm({ game, suggest, onClose, onCreated }: Props) {
 
       {/* Outside the form, so nothing in it can submit the game. */}
       {cropping && (
-        <CoverEditor
+        <ImageEditor
+          kind="cover"
           source={cropping.source}
           crop={cropping.crop}
           onCancel={() => setCropping(undefined)}

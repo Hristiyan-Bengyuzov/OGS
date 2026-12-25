@@ -112,7 +112,8 @@ remember 'The API'
 wait_port 8080 'The API' "$!"
 
 cd "$frontend"
-if [ ! -d node_modules ]; then
+# npm notes what it installed in this file, so an older one means that packages were added since.
+if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
   step 'Installing the frontend packages'
   npm install || fail 'npm install failed. Its messages are above.'
 fi
