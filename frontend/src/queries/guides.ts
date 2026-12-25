@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Guide, GuideRequest, ID, SectionRequest } from '@/api/types'
+import type { Guide, GuideRequest, ID } from '@/api/types'
+import { guideDrafts } from '@/lib/guideDrafts'
 import { guideService } from '@/services/guideService'
 import { keys } from './keys'
 
@@ -24,37 +25,15 @@ export const useCreateGuide = (gameId: ID) => {
   })
 }
 
-// Edits re-read the guide once afterwards. That read also counts as a view, which the server allows.
-export const useGuideEditor = (guide: Guide) => {
+export const useRemoveGuide = (guide: Guide) => {
   const queryClient = useQueryClient()
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: keys.guide(guide.id) }),
-      queryClient.invalidateQueries({ queryKey: ['guides', guide.gameId] }),
-    ])
-  const id = guide.id
-  return {
-    update: useMutation({ mutationFn: (body: GuideRequest) => guideService.update(id, body), onSuccess: refresh }),
-    remove: useMutation({
-      mutationFn: () => guideService.remove(id),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['guides', guide.gameId] }),
-    }),
-    addSection: useMutation({ mutationFn: (body: SectionRequest) => guideService.addSection(id, body), onSuccess: refresh }),
-    updateSection: useMutation({
-      mutationFn: ({ sectionId, ...body }: SectionRequest & { sectionId: ID; position: number }) =>
-        guideService.updateSection(id, sectionId, body),
-      onSuccess: refresh,
-    }),
-    removeSection: useMutation({ mutationFn: (sectionId: ID) => guideService.removeSection(id, sectionId), onSuccess: refresh }),
-    uploadImage: useMutation({
-      mutationFn: ({ sectionId, file }: { sectionId: ID; file: File }) => guideService.uploadImage(id, sectionId, file),
-      onSuccess: refresh,
-    }),
-    removeImage: useMutation({
-      mutationFn: ({ sectionId, imageId }: { sectionId: ID; imageId: ID }) => guideService.removeImage(id, sectionId, imageId),
-      onSuccess: refresh,
-    }),
-  }
+  return useMutation({
+    mutationFn: () => guideService.remove(guide.id),
+    onSuccess: () => {
+      guideDrafts.discard(guide.id)
+      return queryClient.invalidateQueries({ queryKey: ['guides', guide.gameId] })
+    },
+  })
 }
 
 // Votes come back with the new counts, so the cached guide is patched instead of re-read.
