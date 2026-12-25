@@ -1,6 +1,7 @@
 import { createContext, memo, useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
-import { guideMarkdown, parseImageUrl, placeOf, protect, type ImageRef } from '@/lib/markdown'
+import { guideMarkdown, parseImageUrl, parseVideoUrl, placeOf, protect, type ImageRef } from '@/lib/markdown'
+import { playerAttributes, setUpPlayer, type Video } from '@/lib/videos'
 
 const UrlsContext = createContext<ReadonlyMap<string, string>>(new Map())
 
@@ -23,6 +24,8 @@ const components: Components = {
   img: ({ src, alt }) => {
     const ref = parseImageUrl(typeof src === 'string' ? src : '')
     if (ref) return <GuideImage {...ref} caption={alt ?? ''} />
+    const video = parseVideoUrl(typeof src === 'string' ? src : '')
+    if (video) return <GuideVideo {...video} caption={alt ?? ''} />
     return <img src={src} alt={alt ?? ''} loading="lazy" />
   },
 }
@@ -68,13 +71,41 @@ function Spoiler({ children }: { children: ReactNode }) {
 }
 
 // The editor draws the same elements in pages/guide/imageView.ts.
-function GuideImage({ id, width, x, caption }: ImageRef) {
+function GuideImage({ id, ...place }: ImageRef) {
   const url = useContext(UrlsContext).get(id)
   if (!url) return null
+  return (
+    <Placed {...place}>
+      <img src={url} alt={place.caption} loading="lazy" />
+    </Placed>
+  )
+}
+
+function GuideVideo({ platform, player, ratio, scrolling, ...place }: Video & Omit<ImageRef, 'id'>) {
+  return (
+    <Placed {...place} video={ratio < 1 ? 'tall' : 'wide'}>
+      <iframe
+        ref={(frame) => (frame ? setUpPlayer(frame) : undefined)}
+        src={player}
+        title={place.caption || `Video on ${platform}`}
+        style={{ aspectRatio: ratio }}
+        scrolling={scrolling}
+        {...playerAttributes}
+      />
+    </Placed>
+  )
+}
+
+function Placed({ width, x, caption, video, children }: Omit<ImageRef, 'id'> & { video?: 'tall' | 'wide'; children: ReactNode }) {
   const { left, right, beside } = placeOf({ width, x })
   return (
-    <span className="guide-image" data-beside={beside} style={{ width: `${width}%`, '--left': `${left}%`, '--right': `${right}%` } as CSSProperties}>
-      <img src={url} alt={caption} loading="lazy" />
+    <span
+      className="guide-image"
+      data-video={video}
+      data-beside={beside}
+      style={{ width: `${width}%`, '--left': `${left}%`, '--right': `${right}%` } as CSSProperties}
+    >
+      {children}
       {caption && (
         <span aria-hidden className="guide-caption">
           {caption}

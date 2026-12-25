@@ -2,8 +2,11 @@
 //   [text]{.large}            a mark: small, large, huge, underline, strike or spoiler
 //   :::center ... :::         centred or right-aligned paragraphs
 //   ![Caption](image:12?width=50&x=30)   an uploaded image of the section, by its id
+//   ![Caption](https://youtu.be/...#width=50&x=30)   a video. Its link alone in a paragraph is enough (lib/videos.ts).
 // Anything that is not written completely is shown as plain text. A single Enter starts a new line, which Markdown would ignore.
 // Readers see it through GuideText, authors through the editor (lib/guideDocument.ts). Both use readGuide.
+
+import { parseVideo, type Video } from './videos'
 
 export const sizes = ['small', 'large', 'huge'] as const
 export type Size = (typeof sizes)[number]
@@ -31,23 +34,41 @@ const between = (value: number, min: number, max: number) => Math.min(max, Math.
 export function parseImageUrl(url = ''): Omit<ImageRef, 'caption'> | undefined {
   const match = /^image:([\w-]+)(?:\?(.*))?$/.exec(url)
   if (!match) return undefined
-  const options = new URLSearchParams(match[2])
+  return { id: match[1], ...readPlace(match[2], 100, MIN_IMAGE_WIDTH) }
+}
+
+function readPlace(from: string | undefined, width: number, smallest: number) {
+  const options = new URLSearchParams(from)
   const number = (name: string, missing: number) => {
     const value = Number(options.get(name) ?? missing)
     return Number.isFinite(value) ? value : missing
   }
   const align = options.get('align')
   return {
-    id: match[1],
-    width: between(number('width', 100), MIN_IMAGE_WIDTH, 100),
+    width: between(number('width', width), smallest, 100),
     x: align === 'left' ? 0 : align === 'right' ? 100 : between(number('x', 50), 0, 100),
   }
 }
 
-export function formatImage({ id, width, x, caption }: ImageRef) {
+function format(caption: string, address: string, sign: string, { width, x }: Pick<ImageRef, 'width' | 'x'>, usual: number) {
   const place = x === 0 ? 'align=left' : x === 100 ? 'align=right' : x !== 50 && `x=${x}`
-  const options = [width < 100 && `width=${width}`, place].filter(Boolean).join('&')
-  return `![${caption.replace(/\s+/g, ' ').replace(/[\\[\]*_`<&]/g, '\\$&')}](image:${id}${options && `?${options}`})`
+  const options = [width !== usual && `width=${width}`, place].filter(Boolean).join('&')
+  return `![${caption.replace(/\s+/g, ' ').replace(/[\\[\]*_`<&]/g, '\\$&')}](${address}${options && sign + options})`
+}
+
+export const formatImage = ({ id, caption, ...place }: ImageRef) => format(caption, `image:${id}`, '?', place, 100)
+
+// Videos. They are placed like images, and never so small that the buttons of the player do not fit.
+
+export const MIN_VIDEO_WIDTH = 30
+
+export function parseVideoUrl(url = ''): (Video & { x: number }) | undefined {
+  const video = parseVideo(url)
+  return video && { ...video, ...readPlace(url.split('#')[1], video.width, MIN_VIDEO_WIDTH) }
+}
+
+export function formatVideo({ video, caption, ...place }: Omit<ImageRef, 'id'> & { video: string }) {
+  return format(caption, video, '#', place, parseVideo(video)?.width ?? 100)
 }
 
 // Text goes beside an image on the side with more room.
@@ -220,9 +241,19 @@ function readBlocks(node: MarkdownNode) {
   for (const child of node.children) if (child.type !== 'paragraph' && child.type !== 'heading') readBlocks(child)
 }
 
+// A paragraph that is only the link of a video shows the video. A link with words of its own stays a link.
+function showVideo(node: MarkdownNode): MarkdownNode {
+  if (node.type === 'aligned') return { ...node, children: node.children?.map(showVideo) }
+  if (node.type !== 'paragraph' || node.children?.length !== 1) return node
+  const [only] = node.children
+  const link = only.type === 'link' && only.children?.length === 1 ? only.children[0] : only
+  const url = link.type === 'text' ? (link.value ?? '').trim() : ''
+  return (link === only || only.url === url) && parseVideo(url) ? { type: 'image', url, alt: '' } : node
+}
+
 // The text must have gone through protect before it was parsed.
 export function readGuide(root: MarkdownNode) {
-  root.children = readAlignment(root.children ?? [])
+  root.children = readAlignment(root.children ?? []).map(showVideo)
   readBlocks(root)
   root.children = readMarks(root.children)
   restore(root)

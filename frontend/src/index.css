@@ -253,6 +253,15 @@
     border-radius: var(--radius-control);
     box-shadow: 0 0 0 1px var(--color-line);
   }
+  .guide-image iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--color-sunk);
+    /* With another scheme than the page in it, the browser puts white behind it. */
+    color-scheme: light;
+  }
   .guide-caption {
     display: block;
     margin-top: 0.5rem;
@@ -293,6 +302,16 @@
       margin-top: 0;
     }
   }
+  /* There a player needs all the width, or its buttons are too small. */
+  @media (width < 40rem) {
+    .guide-text .guide-image[data-video] {
+      width: 100% !important;
+      margin-inline: auto;
+    }
+    .guide-text .guide-image[data-video='tall'] {
+      max-width: 20rem;
+    }
+  }
 
   /* The same text while it is written. */
   .guide-editor {
@@ -312,6 +331,22 @@
   }
   .guide-editor .guide-image[data-moving] {
     opacity: 0.35;
+  }
+  /* Clicks and dragging are for the editor. */
+  .guide-editor .guide-image iframe {
+    pointer-events: none;
+  }
+  .guide-video-ghost {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    background: var(--color-sunk);
+    color: var(--color-ink-2);
+  }
+  /* The browser marks what is in a selected image as selected text, and it could not be read. */
+  .guide-editor .guide-image > span {
+    user-select: none;
   }
   .guide-image-size {
     position: absolute;
