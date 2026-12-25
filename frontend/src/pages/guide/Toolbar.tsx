@@ -15,12 +15,15 @@ import {
   TextAlignStart,
   Underline,
   Undo2,
+  Video as VideoIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { useEditorState, type Editor } from '@tiptap/react'
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/Button'
 import type { Align, Size } from '@/lib/markdown'
+import { findShareLink, findVideo, platforms } from '@/lib/videos'
+import { useFollowShareLink } from '@/queries/guides'
 import { changeImage } from './imageView'
 
 export const aligns: { align: Align; x: number; label: string; icon: LucideIcon }[] = [
@@ -34,9 +37,11 @@ interface Props {
   linking: boolean
   onLinking: (open: boolean) => void
   onImages: (files: File[]) => void
+  onVideo: (link: string) => void
 }
 
-export function Toolbar({ editor, linking, onLinking, onImages }: Props) {
+export function Toolbar({ editor, linking, onLinking, onImages, onVideo }: Props) {
+  const [adding, setAdding] = useState(false)
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -112,30 +117,57 @@ export function Toolbar({ editor, linking, onLinking, onImages }: Props) {
           ))}
         </Group>
         <Group>
-          <Tool label="Link (Ctrl+K)" icon={LinkIcon} active={state.link || linking} disabled={!text} onClick={() => onLinking(!linking)} />
+          <Tool label="Link (Ctrl+K)" icon={LinkIcon} active={state.link || linking} disabled={!text} onClick={() => (setAdding(false), onLinking(!linking))} />
           <Tool label="Dividing line" icon={Minus} onClick={() => run().setHorizontalRule().run()} />
         </Group>
         <Group>
           <Tool label="Undo (Ctrl+Z)" icon={Undo2} disabled={!state.undo} onClick={() => run().undo().run()} />
           <Tool label="Redo (Ctrl+Y)" icon={Redo2} disabled={!state.redo} onClick={() => run().redo().run()} />
         </Group>
-        <label className="press ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-raised px-2.5 text-sm font-medium hover:border-ink-3 hover:bg-raised-2 has-focus-visible:outline-2 has-focus-visible:outline-ink">
-          <ImagePlus className="size-3.5" /> Image
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            className="sr-only"
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])]
-              // Cleared so that choosing the same file again still counts as a change.
-              e.target.value = ''
-              onImages(files)
+        <Group>
+          <label
+            title="Image"
+            className="press flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-2 hover:bg-raised-2 hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink"
+          >
+            <ImagePlus className="size-4" />
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              aria-label="Image"
+              className="sr-only"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])]
+                // Cleared so that choosing the same file again still counts as a change.
+                e.target.value = ''
+                onImages(files)
+              }}
+            />
+          </label>
+          <Tool
+            label="Video"
+            icon={VideoIcon}
+            active={adding}
+            onClick={() => {
+              onLinking(false)
+              setAdding(!adding)
             }}
           />
-        </label>
+        </Group>
       </div>
       {linking && <LinkForm editor={editor} onClose={() => onLinking(false)} />}
+      {adding && !linking && (
+        <VideoForm
+          onClose={() => {
+            setAdding(false)
+            run().run()
+          }}
+          onAdd={(link) => {
+            setAdding(false)
+            onVideo(link)
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -188,6 +220,64 @@ function LinkForm({ editor, onClose }: { editor: Editor; onClose: () => void }) 
         >
           Remove link
         </Button>
+      )}
+    </div>
+  )
+}
+
+function VideoForm({ onClose, onAdd }: { onClose: () => void; onAdd: (link: string) => void }) {
+  const [link, setLink] = useState('')
+  const [problem, setProblem] = useState('')
+  const [searching, setSearching] = useState(false)
+  const follow = useFollowShareLink()
+  const field = useRef<HTMLInputElement>(null)
+  const add = async () => {
+    if (searching) return
+    const shared = findShareLink(link)
+    setSearching(true)
+    let video = findVideo(link)?.url
+    let failed = false
+    try {
+      if (!video && shared) video = await follow(shared)
+    } catch {
+      failed = true
+    }
+    // It can be closed in the meantime.
+    if (!field.current) return
+    setSearching(false)
+    if (video) onAdd(video)
+    else setProblem(failed ? 'This link could not be looked up right now. Try again.' : `No video was found. It needs the link of a video on ${platforms}.`)
+  }
+  return (
+    <div role="group" aria-label="Video" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-sunk p-2">
+      <input
+        className="field min-w-48 flex-1 !py-1.5 text-sm"
+        aria-label="Link of the video"
+        aria-invalid={!!problem || undefined}
+        placeholder="Link from YouTube, Twitch, TikTok..."
+        value={link}
+        readOnly={searching}
+        ref={field}
+        autoFocus
+        onChange={(e) => {
+          setLink(e.target.value)
+          setProblem('')
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== 'Escape') return
+          e.preventDefault()
+          e.stopPropagation()
+          if (e.key === 'Enter') void add()
+          else onClose()
+        }}
+      />
+      <Button type="button" size="sm" variant="secondary" onClick={add} loading={searching}>
+        Add video
+      </Button>
+      {problem && (
+        <p role="alert" className="basis-full px-1 text-sm text-danger">
+          {problem}
+        </p>
       )}
     </div>
   )
