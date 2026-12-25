@@ -17,7 +17,16 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     <dialog
       ref={ref}
       aria-label={title}
+      // Left to the browser, one Escape can close this dialog together with another one that is open on top of it.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        e.stopPropagation()
+        onClose()
+      }}
       onCancel={(e) => {
+        // Closing the file picker of an input inside sends the same event.
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onClose()
       }}

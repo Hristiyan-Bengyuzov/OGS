@@ -4,8 +4,6 @@ import type {
   CreateUserRequest,
   DashboardEvent,
   DashboardStats,
-  Game,
-  GameRequest,
   ID,
   ModerationFilters,
   PublisherRequest,
@@ -14,6 +12,7 @@ import type {
   UserFilters,
 } from '@/api/types'
 import { useAuth } from '@/lib/auth'
+import { discardDraft } from '@/lib/gameDrafts'
 import { subscribeDashboard } from '@/services/dashboardService'
 import { gameService } from '@/services/gameService'
 import { genreService } from '@/services/genreService'
@@ -28,33 +27,16 @@ const invalidate = (queryClient: QueryClient, ...names: string[]) =>
 
 // Catalog
 
-export function useGameMutations() {
+// Adding and changing games is in gameEditor.ts.
+export function useRemoveGame() {
   const queryClient = useQueryClient()
-  // Every answer is the whole game, so the open editor is patched instead of re-read.
-  const onSuccess = (game: Game) => {
-    queryClient.setQueryData(keys.game(game.id), game)
-    return invalidate(queryClient, 'games', 'publisher')
-  }
-  return {
-    create: useMutation({ mutationFn: (body: GameRequest) => gameService.create(body), onSuccess }),
-    update: useMutation({
-      mutationFn: ({ id, body }: { id: ID; body: GameRequest }) => gameService.update(id, body),
-      onSuccess,
-    }),
-    remove: useMutation({
-      mutationFn: (id: ID) => gameService.remove(id),
-      onSuccess: () => invalidate(queryClient, 'games', 'publisher'),
-    }),
-    uploadCover: useMutation({
-      mutationFn: ({ id, file }: { id: ID; file: File }) => gameService.uploadCover(id, file),
-      onSuccess,
-    }),
-    uploadFile: useMutation({
-      mutationFn: ({ id, file, onProgress }: { id: ID; file: File; onProgress: (share: number) => void }) =>
-        gameService.uploadFile(id, file, (e) => onProgress(e.progress ?? 0)),
-      onSuccess,
-    }),
-  }
+  return useMutation({
+    mutationFn: (id: ID) => gameService.remove(id),
+    onSuccess: (_, id) => {
+      discardDraft(id)
+      return invalidate(queryClient, 'games', 'publisher')
+    },
+  })
 }
 
 export const useSuggestGenres = () => useMutation({ mutationFn: (gameId: ID) => gameService.suggestGenres(gameId) })
