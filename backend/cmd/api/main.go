@@ -23,6 +23,7 @@ import (
 	"ogs/internal/infrastructure/logger"
 	"ogs/internal/infrastructure/objectstore"
 	"ogs/internal/infrastructure/payment"
+	"ogs/internal/infrastructure/sharelink"
 	"ogs/internal/library"
 	libraryrepo "ogs/internal/library/repository"
 	"ogs/internal/order"
@@ -113,7 +114,7 @@ func run() error {
 		Dashboard:  dashboard.NewHandler(events),
 		Genres:     genre.NewHandler(genre.NewService(genres)),
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
-		Guides:     guide.NewHandler(guide.NewService(guiderepo.NewPostgres(db), games, publicFiles)),
+		Guides:     guide.NewHandler(guide.NewService(guiderepo.NewPostgres(db), games, publicFiles, sharelink.New())),
 		Games:      game.NewHandler(game.NewService(games, publishers, genres, judge, publicFiles, privateFiles)),
 		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payments, cfg.VATRate)),
 		Receipts:   receipt.NewHandler(receipt.NewService(receiptrepo.NewPostgres(db))),
