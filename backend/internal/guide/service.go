@@ -29,6 +29,10 @@ type Games interface {
 	GetByID(ctx context.Context, id uint) (*game.Game, error)
 }
 
+type ShareLinks interface {
+	Follow(ctx context.Context, link string) (string, error)
+}
+
 type Listing struct {
 	Page  crud.Page[Guide]
 	Votes map[uint]Votes
@@ -43,14 +47,19 @@ type Service struct {
 	repo   Repository
 	games  Games
 	images storage.PublicStore
+	links  ShareLinks
 }
 
-func NewService(repo Repository, games Games, images storage.PublicStore) *Service {
-	return &Service{repo: repo, games: games, images: images}
+func NewService(repo Repository, games Games, images storage.PublicStore, links ShareLinks) *Service {
+	return &Service{repo: repo, games: games, images: images, links: links}
 }
 
 func (s *Service) ImageURL(key string) string {
 	return s.images.URL(key)
+}
+
+func (s *Service) FollowShareLink(ctx context.Context, link string) (string, error) {
+	return s.links.Follow(ctx, link)
 }
 
 func (s *Service) ListByGame(ctx context.Context, gameID uint, filter dto.GuideFilter, opts crud.ListOptions) (*Listing, error) {

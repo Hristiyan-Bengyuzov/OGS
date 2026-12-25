@@ -27,8 +27,8 @@ Run it from the repository root. Both scripts do the same. They start everything
 
 | What | Address |
 |---|---|
-| The store | http://localhost:5173 |
-| The admin pages | http://localhost:5173/admin |
+| The store | http://ogs.localhost:5173 |
+| The admin pages | http://ogs.localhost:5173/admin |
 | The API docs (Swagger) | http://localhost:8080/swagger |
 | MinIO's console | http://localhost:9001 |
 

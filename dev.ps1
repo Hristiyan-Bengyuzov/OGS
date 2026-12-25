@@ -117,7 +117,7 @@ try {
     Wait-Port 5173 $process 'The frontend'
 
     Write-Host ''
-    Write-Host '  Store          http://localhost:5173' -ForegroundColor Green
+    Write-Host '  Store          http://ogs.localhost:5173' -ForegroundColor Green
     Write-Host '  API docs       http://localhost:8080/swagger'
     Write-Host '  MinIO console  http://localhost:9001'
     if (-not $config.STRIPE_SECRET_KEY) { Write-Host '  Payments are off: STRIPE_SECRET_KEY is empty in backend/.env' -ForegroundColor Yellow }

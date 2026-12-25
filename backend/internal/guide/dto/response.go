@@ -59,3 +59,7 @@ type VotesResponse struct {
 	NotHelpfulVotes int64 `json:"notHelpfulVotes" example:"1"`
 	MyVote          *bool `json:"myVote" example:"true"`
 } // @name GuideVotesResponse
+
+type VideoLinkResponse struct {
+	URL string `json:"url" example:"https://www.facebook.com/reel/917525744151644/"`
+} // @name VideoLinkResponse

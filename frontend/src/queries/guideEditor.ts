@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Guide, GuideSection, ID } from '@/api/types'
 import { contentOf, guideDrafts, sameContent, type DraftSection, type GuideContent, type GuideDraft, type ImageDraft } from '@/lib/guideDrafts'
-import { mentionsImage, renameImage } from '@/lib/markdown'
+import { formatVideo, mentionsImage, parseVideoUrl, renameImage } from '@/lib/markdown'
+import { shareLinkOn } from '@/lib/videos'
 import { guideService } from '@/services/guideService'
+import { followShareLink } from './guides'
 import { keys } from './keys'
 
 const asError = (e: unknown) => (e instanceof Error ? e : new Error('Something went wrong. Try again.'))
@@ -21,8 +23,11 @@ export function useGuideEditor(guide: Guide) {
 
   // Reads the latest draft, because a picture can be ready long after the last render.
   const change = (update: (content: GuideContent) => GuideContent) => {
-    const next = update(guideDrafts.get(id).content ?? original)
-    guideDrafts.update(id, { content: sameContent(next, original) ? undefined : next, saved: false, error: undefined })
+    const before = guideDrafts.get(id).content
+    const next = update(before ?? original)
+    const same = sameContent(next, original)
+    if (same && !before) return
+    guideDrafts.update(id, { content: same ? undefined : next, saved: false, error: undefined })
   }
 
   const changeSection = (key: string, changes: Partial<Pick<DraftSection, 'title' | 'body'>>) =>
@@ -76,6 +81,15 @@ export function useGuideEditor(guide: Guide) {
       for (const [position, { key }] of current().sections.entries()) {
         at = key
         const section = () => current().sections.find((s) => s.key === key)!
+        // Someone can save before the editor knows which video a share link is for.
+        for (const line of section().body.split('\n')) {
+          const link = shareLinkOn(line)
+          const video = link && parseVideoUrl(await followShareLink(queryClient, link).catch(() => undefined))
+          if (!video) continue
+          // The same way the editor writes it.
+          const written = formatVideo({ video: video.url, width: video.width, x: video.x, caption: '' })
+          setSections((s) => (s.key === key ? { ...s, body: s.body.split('\n').map((l) => (l === line ? written : l)).join('\n') } : s))
+        }
         if (!section().id) {
           const created = await guideService.addSection(id, { title: section().title.trim(), body: section().body, position })
           patchSection({ ...created, images: created.images ?? [] })

@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { ApiError } from '@/api/client'
 import type { Guide, GuideRequest, ID } from '@/api/types'
 import { guideDrafts } from '@/lib/guideDrafts'
+import { parseVideo } from '@/lib/videos'
 import { guideService } from '@/services/guideService'
 import { keys } from './keys'
 
@@ -58,4 +60,24 @@ export const useGuideVote = (guideId: ID) => {
       })
     },
   })
+}
+
+// The link of the video behind a share link, or nothing when there is none. Fails when that cannot be found out now.
+export async function followShareLink(queryClient: QueryClient, link: string) {
+  try {
+    const url = await queryClient.fetchQuery({
+      queryKey: keys.shareLink(link),
+      queryFn: () => guideService.followShareLink(link),
+      staleTime: Infinity,
+    })
+    return parseVideo(url)?.url
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return undefined
+    throw e
+  }
+}
+
+export function useFollowShareLink() {
+  const queryClient = useQueryClient()
+  return (link: string) => followShareLink(queryClient, link)
 }

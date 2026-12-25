@@ -9,6 +9,7 @@ export const keys = {
   reviews: (gameId: number, filters?: object) => ['reviews', gameId, filters ?? {}] as const,
   guides: (gameId: number, filters?: object) => ['guides', gameId, filters ?? {}] as const,
   guide: (id: number) => ['guide', id] as const,
+  shareLink: (link: string) => ['share-link', link] as const,
   library: (filters?: object) => ['library', filters ?? {}] as const,
   orders: (filters?: object) => ['orders', filters ?? {}] as const,
   receipts: (filters?: object) => ['receipts', filters ?? {}] as const,

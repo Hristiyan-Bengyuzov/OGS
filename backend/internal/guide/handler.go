@@ -12,6 +12,8 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+const shareLinksPerMinute = 30
+
 type Handler struct {
 	service *Service
 }
@@ -30,6 +32,7 @@ func (h *Handler) Routes() chi.Router {
 	r.Get("/{guideId}", h.getByID)
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireAuth)
+		r.With(httpx.LimitPerMinute(shareLinksPerMinute)).Get("/video-link", h.followShareLink)
 		r.Put("/{guideId}", h.update)
 		r.Delete("/{guideId}", h.delete)
 		r.Post("/{guideId}/sections", h.createSection)
@@ -144,6 +147,34 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, toResponse(d, h.service.ImageURL))
+}
+
+// @Summary      Follow a share link
+// @Description  The Share buttons of TikTok, Facebook and Instagram give short links that do not say which video they are for. Returns the address that such a link leads to. Logged-in users only, 30 links a minute.
+// @Tags         guides
+// @Produce      json
+// @Security     BearerAuth
+// @Param        url  query     string  true  "Share link"
+// @Success      200  {object}  dto.VideoLinkResponse
+// @Failure      400  {object}  httpx.ErrorResponse  "Not a share link of these websites"
+// @Failure      401  {object}  httpx.ErrorResponse
+// @Failure      404  {object}  httpx.ErrorResponse  "The link leads nowhere"
+// @Failure      429  {object}  httpx.ErrorResponse
+// @Failure      503  {object}  httpx.ErrorResponse  "The website does not answer"
+// @Router       /guides/video-link [get]
+func (h *Handler) followShareLink(w http.ResponseWriter, r *http.Request) {
+	var query dto.VideoLinkQuery
+	if err := httpx.DecodeQuery(r, &query); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+
+	url, err := h.service.FollowShareLink(r.Context(), query.URL)
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, dto.VideoLinkResponse{URL: url})
 }
 
 // @Summary      Update a guide

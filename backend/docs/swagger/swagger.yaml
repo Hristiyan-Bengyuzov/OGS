@@ -1431,6 +1431,12 @@ definitions:
         example: "2026-11-08T12:00:00Z"
         type: string
     type: object
+  VideoLinkResponse:
+    properties:
+      url:
+        example: https://www.facebook.com/reel/917525744151644/
+        type: string
+    type: object
   VoteRequest:
     properties:
       helpful:
@@ -2892,6 +2898,49 @@ paths:
       security:
       - BearerAuth: []
       summary: Vote on a guide
+      tags:
+      - guides
+  /guides/video-link:
+    get:
+      description: The Share buttons of TikTok, Facebook and Instagram give short
+        links that do not say which video they are for. Returns the address that such
+        a link leads to. Logged-in users only, 30 links a minute.
+      parameters:
+      - description: Share link
+        in: query
+        name: url
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/VideoLinkResponse'
+        "400":
+          description: Not a share link of these websites
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: The link leads nowhere
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "503":
+          description: The website does not answer
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Follow a share link
       tags:
       - guides
   /library:

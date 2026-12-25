@@ -62,6 +62,12 @@ export const guideService = {
     await api.delete(`/guides/${guideId}/sections/${sectionId}/images/${imageId}`)
   },
 
+  // Where the short link of a Share button leads.
+  async followShareLink(url: string) {
+    const { data } = await api.get<{ url: string }>('/guides/video-link', { params: { url } })
+    return data.url
+  },
+
   async vote(guideId: ID, helpful: boolean) {
     const { data } = await api.put<GuideVotes>(`/guides/${guideId}/vote`, { helpful })
     return data

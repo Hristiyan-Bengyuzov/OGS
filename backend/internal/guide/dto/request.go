@@ -17,6 +17,10 @@ type GuideFilter struct {
 	Category string `query:"category" validate:"omitempty,oneof=walkthrough basics achievements characters maps secrets multiplayer technical other"`
 }
 
+type VideoLinkQuery struct {
+	URL string `query:"url" validate:"required,max=500"`
+}
+
 type CreateSectionRequest struct {
 	Title    string `json:"title" validate:"required,max=150" example:"Chapter 1: The Courtesy Call"`
 	Body     string `json:"body" validate:"max=50000" trim:"false" example:"Wait for the **portal gun**, then place a portal on the white wall."`

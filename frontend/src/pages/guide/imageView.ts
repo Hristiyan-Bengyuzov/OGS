@@ -3,10 +3,11 @@ import type { Node } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
 import type { NodeView } from '@tiptap/pm/view'
 import type { ImageAttrs } from '@/lib/guideDocument'
-import { MIN_IMAGE_WIDTH, placeOf } from '@/lib/markdown'
+import { MIN_IMAGE_WIDTH, MIN_VIDEO_WIDTH, placeOf } from '@/lib/markdown'
+import { parseVideo, playerAttributes, setUpPlayer } from '@/lib/videos'
 
-// An image in the editor. It looks like the one readers see (components/GuideText.tsx), and it can be dragged to another place
-// and resized by its sides.
+// An image or a video in the editor. It looks like the one readers see (components/GuideText.tsx), and it can be dragged to
+// another place and resized by its sides. A video does not play here, because clicks and dragging have to reach the editor.
 
 const widthStops = [25, 33, 50, 67, 75, 100]
 const placeStops = [0, 50, 100]
@@ -82,11 +83,26 @@ export function changeImage(editor: Editor, changes: ImageAttrs) {
 export function imageView(first: Node, editor: Editor, getPos: () => number | undefined, urlOf: (id: string) => string | undefined): NodeView {
   let node = first
   const attrs = () => node.attrs as Required<ImageAttrs>
+  const smallest = () => (attrs().video ? MIN_VIDEO_WIDTH : MIN_IMAGE_WIDTH)
   const dom = element('guide-image')
   dom.contentEditable = 'false'
   const picture = document.createElement('img')
   picture.draggable = false
   dom.append(picture)
+  let stopPlayer: (() => void) | undefined
+  const video = parseVideo(attrs().video ?? '')
+  if (video) {
+    const frame = document.createElement('iframe')
+    for (const [name, value] of Object.entries(playerAttributes)) frame.setAttribute(name, value)
+    frame.title = `Video on ${video.platform}`
+    frame.tabIndex = -1
+    if (video.scrolling) frame.setAttribute('scrolling', video.scrolling)
+    frame.style.aspectRatio = String(video.ratio)
+    frame.src = video.player
+    stopPlayer = setUpPlayer(frame)
+    dom.dataset.video = video.ratio < 1 ? 'tall' : 'wide'
+    picture.replaceWith(frame)
+  }
   const caption = element('guide-caption', dom)
   const missing = element('guide-image-missing', dom)
   missing.textContent = 'This image is no longer part of the guide.'
@@ -107,7 +123,7 @@ export function imageView(first: Node, editor: Editor, getPos: () => number | un
     const url = external || urlOf(id)
     if (url && picture.getAttribute('src') !== url) picture.src = url
     picture.hidden = !url
-    missing.hidden = !!url
+    missing.hidden = !!(url || video)
     picture.alt = words
     caption.textContent = words
     caption.hidden = !words
@@ -139,6 +155,7 @@ export function imageView(first: Node, editor: Editor, getPos: () => number | un
         const { left, right } = placeOf({ width, x })
         // The other side stays where it is. An image in the middle grows on both sides.
         const centred = x === 50
+        const least = smallest()
         const largest = centred ? 100 : 100 - (side > 0 ? left : right)
         let next = { width, x }
         follow(
@@ -146,7 +163,7 @@ export function imageView(first: Node, editor: Editor, getPos: () => number | un
           handle,
           (m) => {
             const by = ((m.clientX - e.clientX) * side * (centred ? 2 : 1) * 100) / area
-            const wanted = clamp(stick(clamp(width + by, MIN_IMAGE_WIDTH, largest), widthStops, 1.5), MIN_IMAGE_WIDTH, Math.floor(largest))
+            const wanted = clamp(stick(clamp(width + by, least, largest), widthStops, 1.5), least, Math.floor(largest))
             const free = 100 - wanted
             const start = side > 0 ? left : free - right
             next = { width: wanted, x: centred || free <= 0 ? (centred ? 50 : x) : Math.round(clamp((start / free) * 100, 0, 100)) }
@@ -212,6 +229,14 @@ export function imageView(first: Node, editor: Editor, getPos: () => number | un
           ghost = dom.cloneNode(true) as HTMLElement
           ghost.classList.add('guide-image-ghost')
           ghost.removeAttribute('data-beside')
+          // A copy of the player would load the video again.
+          const player = ghost.querySelector('iframe')
+          if (player) {
+            const stand = element('guide-video-ghost')
+            stand.textContent = player.title
+            stand.style.height = `${dom.querySelector('iframe')?.offsetHeight}px`
+            player.replaceWith(stand)
+          }
           ghost.style.width = `${box.width}px`
           // Inside a dialog or not, both are placed in the window.
           document.body.append(ghost, line)
@@ -252,7 +277,7 @@ export function imageView(first: Node, editor: Editor, getPos: () => number | un
   return {
     dom,
     update(next) {
-      if (next.type !== node.type) return false
+      if (next.type !== node.type || next.attrs.video !== node.attrs.video) return false
       node = next
       draw()
       return true
@@ -261,5 +286,6 @@ export function imageView(first: Node, editor: Editor, getPos: () => number | un
     deselectNode: () => dom.removeAttribute('data-selected'),
     stopEvent: (e) => /^(pointer|mouse|click|drag|touch)/.test(e.type),
     ignoreMutation: () => true,
+    destroy: () => stopPlayer?.(),
   }
 }

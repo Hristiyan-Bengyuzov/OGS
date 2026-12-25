@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/react'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { toMarkdown, type Handle, type Options } from 'mdast-util-to-markdown'
-import { formatImage, parseImageUrl, protect, readGuide, sizes, type ImageRef, type MarkdownNode, type Size } from './markdown'
+import { formatImage, formatVideo, parseImageUrl, parseVideoUrl, protect, readGuide, sizes, type ImageRef, type MarkdownNode, type Size } from './markdown'
 
 // Guides are stored as Markdown and written in a rich text editor. This turns one into the other and back.
 
@@ -70,7 +70,7 @@ export function toDocument(markdown: string): JSONContent {
             },
           ]
         case 'image':
-          return [{ type: 'guideImage', attrs: { ...(parseImageUrl(node.url) ?? { external: node.url }), caption: node.alt ?? '' } }]
+          return [{ type: 'guideImage', attrs: { ...(parseImageUrl(node.url) ?? videoAttrs(node.url) ?? { external: node.url }), caption: node.alt ?? '' } }]
         case 'list':
           return [
             {
@@ -203,7 +203,13 @@ function toBlock(node: JSONContent): MarkdownNode {
 
 const text = (value: string): MarkdownNode => ({ type: 'text', value })
 
-export type ImageAttrs = Partial<ImageRef> & { external?: string | null }
+// "video" is the link of a video that stands in the place of a picture.
+export type ImageAttrs = Partial<ImageRef> & { external?: string | null; video?: string | null }
+
+export function videoAttrs(link?: string): ImageAttrs | undefined {
+  const video = parseVideoUrl(link)
+  return video && { video: video.url, width: video.width, x: video.x }
+}
 
 const handlers = {
   guideMark: ((node, _, state, info) => {
@@ -213,7 +219,8 @@ const handlers = {
     return `${open}${content}]{.${node.value}}`
   }) satisfies Handle,
   guideImage: ((node) => {
-    const { external, id = '', width = 100, x = 50, caption = '' } = node.data as ImageAttrs
+    const { external, video, id = '', width = 100, x = 50, caption = '' } = node.data as ImageAttrs
+    if (video) return formatVideo({ video, width, x, caption })
     return external ? toMarkdown({ type: 'image', url: external, alt: caption }).trim() : formatImage({ id, width, x, caption })
   }) satisfies Handle,
   aligned: ((node, _, state, info) => `:::${node.value}\n\n${state.containerFlow(node, info)}\n\n:::`) satisfies Handle,
