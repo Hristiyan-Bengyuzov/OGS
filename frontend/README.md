@@ -6,12 +6,12 @@ React 19 + TypeScript single-page app built with Vite. Routing is client side (R
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://ogs.localhost:5173
 ```
 
 To start the backend, MinIO and the frontend together, run `.\dev.ps1` (Windows) or `bash dev.sh` (Linux, macOS) from the repository root instead (see `SETUP.md`).
 
-The dev server proxies `/api` to the Go API on `http://localhost:8080` (set `VITE_API_PROXY` to change it), so start the backend first. Port 5173 is the one the backend's Stripe return URLs point at.
+The dev server proxies `/api` to the Go API on `http://localhost:8080` (set `VITE_API_PROXY` to change it), so start the backend first. Port 5173 is the one the backend's Stripe return URLs point at. Pages on `localhost` are sent on to `ogs.localhost`, because TikTok videos do not play on a site called `localhost`.
 
 ```bash
 npm run build      # type-check and build to dist/

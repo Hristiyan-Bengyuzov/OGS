@@ -122,7 +122,7 @@ remember 'The frontend'
 wait_port 5173 'The frontend' "$!"
 
 echo
-printf '  \033[32mStore          http://localhost:5173\033[0m\n'
+printf '  \033[32mStore          http://ogs.localhost:5173\033[0m\n'
 echo '  API docs       http://localhost:8080/swagger'
 echo '  MinIO console  http://localhost:9001'
 [ -n "$stripe_key" ] || echo '  Payments are off: STRIPE_SECRET_KEY is empty in backend/.env'
