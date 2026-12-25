@@ -2,7 +2,8 @@ import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   drawCrop,
-  exportCrop,
+  exportCover,
+  exportImage,
   fillCrop,
   hasEmptySpace,
   heightOf,
@@ -10,6 +11,7 @@ import {
   resizeCrop,
   scaleCrop,
   stageOf,
+  uncropped,
   wholeCrop,
   type Crop,
   type Handle,
@@ -18,6 +20,8 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 
 interface Props {
+  // A cover is always 16:9, an image of a guide can have any shape.
+  kind: 'cover' | 'image'
   source: File
   crop?: Crop
   onCancel: () => void
@@ -47,10 +51,16 @@ const previews = [
   { label: 'Lists', width: '12%' },
 ]
 
+const shapes = [
+  { label: '16:9', ratio: 16 / 9 },
+  { label: '4:3', ratio: 4 / 3 },
+  { label: 'Square', ratio: 1 },
+]
+
 const share = (part: number, whole: number) => `${(part / whole) * 100}%`
 
-// The whole picture with a 16:9 frame over it, to be moved and resized before anything is uploaded.
-export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) {
+// The whole picture with a frame over it, to be moved and resized before anything is uploaded.
+export function ImageEditor({ kind, source, crop: initial, onCancel, onDone }: Props) {
   const [image, setImage] = useState<HTMLImageElement>()
   const [crop, setCrop] = useState<Crop | undefined>(initial)
   const [error, setError] = useState('')
@@ -61,7 +71,7 @@ export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) 
     const next = new Image()
     next.onload = () => {
       setImage(next)
-      setCrop((prev) => prev ?? fillCrop(next))
+      setCrop((prev) => prev ?? (kind === 'cover' ? fillCrop(next) : uncropped(next)))
     }
     next.onerror = () => setError('This file is not a picture that can be read. Choose a JPEG, PNG or WebP image.')
     next.src = url
@@ -69,15 +79,15 @@ export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) 
       next.onload = next.onerror = null
       URL.revokeObjectURL(url)
     }
-  }, [source])
+  }, [source, kind])
 
   const done = async () => {
     if (!image || !crop) return
     setWorking(true)
     try {
-      onDone(crop, await exportCrop(image, crop, source.name))
+      onDone(crop, await (kind === 'cover' ? exportCover : exportImage)(image, crop, source))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The cover could not be made.')
+      setError(e instanceof Error ? e.message : 'The picture could not be made.')
       setWorking(false)
     }
   }
@@ -85,7 +95,7 @@ export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) 
   const emptySpace = !!image && !!crop && hasEmptySpace(image, crop)
 
   return (
-    <Dialog title="Adjust the cover" onClose={onCancel}>
+    <Dialog title={kind === 'cover' ? 'Adjust the cover' : 'Adjust the image'} onClose={onCancel}>
       <div className="flex flex-col gap-5">
         {error ? (
           <p role="alert" className="text-sm text-danger">
@@ -93,50 +103,56 @@ export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) 
           </p>
         ) : image && crop ? (
           <>
-            <div className="flex items-end gap-5" aria-label="Previews" role="group">
-              {previews.map((p) => (
-                <figure key={p.label} style={{ width: p.width }}>
-                  <CropCanvas image={image} crop={crop} width={640} className="w-full rounded-[var(--radius-control)] ring-1 ring-line" />
-                  <figcaption className="mt-1.5 text-sm text-ink-3">{p.label}</figcaption>
-                </figure>
-              ))}
-            </div>
+            {kind === 'cover' && (
+              <div className="flex items-end gap-5" aria-label="Previews" role="group">
+                {previews.map((p) => (
+                  <figure key={p.label} style={{ width: p.width }}>
+                    <CropCanvas image={image} crop={crop} width={640} className="w-full rounded-[var(--radius-control)] ring-1 ring-line" />
+                    <figcaption className="mt-1.5 text-sm text-ink-3">{p.label}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
             <Stage image={image} crop={crop} onChange={setCrop} />
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant="secondary" onClick={() => setCrop(fillCrop(image, crop.background))}>
-                  Fill the cover
-                </Button>
-                <Button type="button" size="sm" variant="secondary" onClick={() => setCrop(wholeCrop(image, crop.background))}>
-                  Whole picture
-                </Button>
+            {kind === 'image' ? (
+              <Shapes image={image} crop={crop} onChange={setCrop} />
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setCrop(fillCrop(image, crop.background))}>
+                    Fill the cover
+                  </Button>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setCrop(wholeCrop(image, crop.background))}>
+                    Whole picture
+                  </Button>
+                </div>
+                {/* Its place is kept when there is no empty space, so the window does not jump while resizing. */}
+                <div
+                  role="radiogroup"
+                  aria-label="Empty space"
+                  className={`flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 text-sm ${emptySpace ? '' : 'invisible'}`}
+                >
+                  <span className="font-medium text-ink-2">Empty space</span>
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name="background" checked={crop.background === 'blur'} onChange={() => setCrop({ ...crop, background: 'blur' })} />
+                    Blurred
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name="background" checked={crop.background !== 'blur'} onChange={() => setCrop({ ...crop, background: PLAIN })} />
+                    Colour
+                  </label>
+                  {crop.background !== 'blur' && (
+                    <input
+                      type="color"
+                      aria-label="Colour of the empty space"
+                      value={crop.background}
+                      onChange={(e) => setCrop({ ...crop, background: e.target.value })}
+                      className="h-8 w-12 cursor-pointer rounded border border-line bg-transparent"
+                    />
+                  )}
+                </div>
               </div>
-              {/* Its place is kept when there is no empty space, so the window does not jump while resizing. */}
-              <div
-                role="radiogroup"
-                aria-label="Empty space"
-                className={`flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 text-sm ${emptySpace ? '' : 'invisible'}`}
-              >
-                <span className="font-medium text-ink-2">Empty space</span>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="background" checked={crop.background === 'blur'} onChange={() => setCrop({ ...crop, background: 'blur' })} />
-                  Blurred
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="background" checked={crop.background !== 'blur'} onChange={() => setCrop({ ...crop, background: PLAIN })} />
-                  Colour
-                </label>
-                {crop.background !== 'blur' && (
-                  <input
-                    type="color"
-                    aria-label="Colour of the empty space"
-                    value={crop.background}
-                    onChange={(e) => setCrop({ ...crop, background: e.target.value })}
-                    className="h-8 w-12 cursor-pointer rounded border border-line bg-transparent"
-                  />
-                )}
-              </div>
-            </div>
+            )}
           </>
         ) : (
           <div className="aspect-video animate-pulse rounded-[var(--radius-control)] bg-raised" />
@@ -145,7 +161,7 @@ export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) 
       <footer className="sticky -bottom-px -mx-5 mt-6 -mb-6 flex flex-wrap items-center gap-3 border-t border-line bg-ground px-5 py-4 sm:-mx-6 sm:px-6">
         {!error && (
           <Button type="button" disabled={!image} loading={working} onClick={done}>
-            Use this cover
+            {kind === 'cover' ? 'Use this cover' : 'Use this image'}
           </Button>
         )}
         <Button type="button" variant="ghost" onClick={onCancel}>
@@ -153,6 +169,25 @@ export function CoverEditor({ source, crop: initial, onCancel, onDone }: Props) 
         </Button>
       </footer>
     </Dialog>
+  )
+}
+
+function Shapes({ image, crop, onChange }: { image: HTMLImageElement; crop: Crop; onChange: (crop: Crop) => void }) {
+  const option = (label: string, active: boolean, choose: () => void) => (
+    <Button key={label} type="button" size="sm" variant="secondary" aria-pressed={active} className={active ? 'border-accent! bg-raised-2!' : ''} onClick={choose}>
+      {label}
+    </Button>
+  )
+  return (
+    <div role="group" aria-label="Shape" className="flex flex-wrap items-center gap-2">
+      {option('Any shape', !!crop.free, () => onChange({ ...crop, free: true }))}
+      {shapes.map((s) =>
+        option(s.label, !crop.free && Math.abs(crop.ratio - s.ratio) < 0.001, () => onChange(fillCrop(image, 'none', s.ratio))),
+      )}
+      <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => onChange(uncropped(image))}>
+        Whole picture
+      </Button>
+    </div>
   )
 }
 
@@ -171,7 +206,7 @@ function Stage({ image, crop, onChange }: { image: HTMLImageElement; crop: Crop;
     // React's own wheel listener cannot stop the window behind from scrolling.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      onChange((prev) => scaleCrop(image, prev ?? fillCrop(image), Math.exp(e.deltaY / 1000)))
+      onChange((prev) => scaleCrop(image, prev ?? uncropped(image), Math.exp(e.deltaY / 1000)))
     }
     area.addEventListener('wheel', onWheel, { passive: false })
     return () => area.removeEventListener('wheel', onWheel)
@@ -234,7 +269,7 @@ function Stage({ image, crop, onChange }: { image: HTMLImageElement; crop: Crop;
           role="group"
           tabIndex={0}
           ref={frame}
-          aria-label="Frame of the cover. Arrow keys move it, plus and minus resize it."
+          aria-label="Frame of the picture. Arrow keys move it, plus and minus resize it."
           className="absolute cursor-move touch-none outline-2 outline-accent focus-visible:outline-ink"
           style={place(crop, heightOf(crop))}
           onPointerDown={(e) => start(e)}
@@ -277,5 +312,5 @@ function CropCanvas({ image, crop, width, className }: { image: HTMLImageElement
   useEffect(() => {
     if (ref.current) drawCrop(ref.current, image, crop)
   }, [image, crop])
-  return <canvas ref={ref} width={width} height={(width * 9) / 16} aria-hidden className={`block aspect-video ${className}`} />
+  return <canvas ref={ref} width={width} height={Math.max(1, Math.round(width / crop.ratio))} aria-hidden className={`block ${className}`} />
 }
