@@ -101,10 +101,14 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Success      204
 // @Failure      401  {object}  httpx.ErrorResponse
+// @Failure      500  {object}  httpx.ErrorResponse
 // @Router       /logout [post]
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	actor, _ := auth.FromContext(r.Context())
-	h.service.Logout(actor)
+	if err := h.service.Logout(r.Context(), actor); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
 	httpx.NoContent(w)
 }
 

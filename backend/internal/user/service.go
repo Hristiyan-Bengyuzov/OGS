@@ -14,7 +14,7 @@ import (
 
 type Tokens interface {
 	Issue(userID uint) (auth.Token, error)
-	Revoke(tokenID string, expiresAt time.Time)
+	Revoke(ctx context.Context, tokenID string, expiresAt time.Time) error
 }
 
 type Service struct {
@@ -49,8 +49,8 @@ func (s *Service) Login(ctx context.Context, req dto.LoginRequest) (*User, auth.
 	return u, token, nil
 }
 
-func (s *Service) Logout(actor auth.Identity) {
-	s.tokens.Revoke(actor.TokenID, actor.ExpiresAt)
+func (s *Service) Logout(ctx context.Context, actor auth.Identity) error {
+	return s.tokens.Revoke(ctx, actor.TokenID, actor.ExpiresAt)
 }
 
 func (s *Service) Role(ctx context.Context, userID uint) (string, error) {
