@@ -37,9 +37,9 @@ type Handlers struct {
 	Users      *user.Handler
 }
 
-func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Handler {
+func NewRouter(trustedProxies []string, authenticate func(http.Handler) http.Handler, h Handlers) http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.ClientIPFromRemoteAddr, requestLogger, recoverer)
+	r.Use(middleware.RequestID, clientIP(trustedProxies), requestLogger, recoverer)
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusNotFound, httpx.ErrorResponse{Error: "route not found"})

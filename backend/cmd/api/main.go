@@ -110,7 +110,7 @@ func run() error {
 	publishers := publisherrepo.NewPostgres(db)
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
 	privateFiles := objectstore.NewPrivateBucket(minioClient, cfg.Storage)
-	router := httpserver.NewRouter(auth.Authenticate(tokens, users), httpserver.Handlers{
+	router := httpserver.NewRouter(cfg.HTTP.TrustedProxies, auth.Authenticate(tokens, users), httpserver.Handlers{
 		Health:     httpserver.NewHealth(sqlDB),
 		Dashboard:  dashboard.NewHandler(events),
 		Genres:     genre.NewHandler(genre.NewService(genres)),
