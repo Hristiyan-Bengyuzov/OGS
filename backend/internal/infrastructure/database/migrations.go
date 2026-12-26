@@ -20,6 +20,7 @@ import (
 
 var Models = []any{
 	&user.User{},
+	&user.RevokedToken{},
 	&publisher.Publisher{},
 	&genre.Genre{},
 	&game.Game{},

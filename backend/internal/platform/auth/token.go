@@ -1,12 +1,12 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -25,21 +25,25 @@ type Claims struct {
 	ExpiresAt time.Time
 }
 
-type Tokens struct {
-	secret  []byte
-	ttl     time.Duration
-	mu      sync.Mutex
-	revoked map[string]time.Time
+type Revocations interface {
+	Revoke(ctx context.Context, tokenID string, expiresAt time.Time) error
+	IsRevoked(ctx context.Context, tokenID string) (bool, error)
 }
 
-func NewTokens(secret string, ttl time.Duration) (*Tokens, error) {
+type Tokens struct {
+	secret      []byte
+	ttl         time.Duration
+	revocations Revocations
+}
+
+func NewTokens(secret string, ttl time.Duration, revocations Revocations) (*Tokens, error) {
 	if len(secret) < MinSecretLength {
 		return nil, fmt.Errorf("jwt secret must be at least %d characters", MinSecretLength)
 	}
 	if ttl <= 0 {
 		return nil, errors.New("jwt ttl must be positive")
 	}
-	return &Tokens{secret: []byte(secret), ttl: ttl, revoked: map[string]time.Time{}}, nil
+	return &Tokens{secret: []byte(secret), ttl: ttl, revocations: revocations}, nil
 }
 
 func (t *Tokens) Issue(userID uint) (Token, error) {
@@ -62,7 +66,7 @@ func (t *Tokens) Issue(userID uint) (Token, error) {
 	return Token{Value: value, ExpiresAt: expiresAt}, nil
 }
 
-func (t *Tokens) Parse(value string) (Claims, error) {
+func (t *Tokens) Parse(ctx context.Context, value string) (Claims, error) {
 	var claims jwt.RegisteredClaims
 	_, err := jwt.ParseWithClaims(value, &claims, func(*jwt.Token) (any, error) {
 		return t.secret, nil
@@ -74,29 +78,16 @@ func (t *Tokens) Parse(value string) (Claims, error) {
 	if err != nil || userID == 0 {
 		return Claims{}, ErrInvalidToken
 	}
-	if t.isRevoked(claims.ID) {
+	revoked, err := t.revocations.IsRevoked(ctx, claims.ID)
+	if err != nil {
+		return Claims{}, err
+	}
+	if revoked {
 		return Claims{}, ErrInvalidToken
 	}
 	return Claims{UserID: uint(userID), TokenID: claims.ID, ExpiresAt: claims.ExpiresAt.Time}, nil
 }
 
-func (t *Tokens) Revoke(tokenID string, expiresAt time.Time) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	now := time.Now()
-	for id, exp := range t.revoked {
-		if now.After(exp) {
-			delete(t.revoked, id)
-		}
-	}
-	if now.Before(expiresAt) {
-		t.revoked[tokenID] = expiresAt
-	}
-}
-
-func (t *Tokens) isRevoked(tokenID string) bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	_, ok := t.revoked[tokenID]
-	return ok
+func (t *Tokens) Revoke(ctx context.Context, tokenID string, expiresAt time.Time) error {
+	return t.revocations.Revoke(ctx, tokenID, expiresAt)
 }

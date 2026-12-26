@@ -85,7 +85,7 @@ func run() error {
 		return err
 	}
 
-	tokens, err := auth.NewTokens(cfg.JWT.Secret, cfg.JWT.TTL)
+	tokens, err := auth.NewTokens(cfg.JWT.Secret, cfg.JWT.TTL, userrepo.NewRevokedTokens(db))
 	if err != nil {
 		return err
 	}

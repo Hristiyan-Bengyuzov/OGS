@@ -97,7 +97,7 @@ func identify(ctx context.Context, tokens *Tokens, users Users, header string) (
 	if !ok || !strings.EqualFold(scheme, "Bearer") || value == "" {
 		return Identity{}, ErrInvalidToken
 	}
-	claims, err := tokens.Parse(value)
+	claims, err := tokens.Parse(ctx, value)
 	if err != nil {
 		return Identity{}, err
 	}
