@@ -23,6 +23,7 @@ import (
 )
 
 type Handlers struct {
+	Health     *Health
 	Dashboard  *dashboard.Handler
 	Library    *library.Handler
 	Games      *game.Handler
@@ -46,6 +47,9 @@ func NewRouter(authenticate func(http.Handler) http.Handler, h Handlers) http.Ha
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusMethodNotAllowed, httpx.ErrorResponse{Error: "method not allowed"})
 	})
+
+	r.Get(livenessPath, h.Health.live)
+	r.Get(readinessPath, h.Health.ready)
 
 	r.Get("/swagger", http.RedirectHandler("/swagger/index.html", http.StatusMovedPermanently).ServeHTTP)
 	r.Get("/swagger/*", httpSwagger.Handler())
