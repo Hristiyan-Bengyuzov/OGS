@@ -99,7 +99,9 @@ func run() error {
 
 	hub := eventhub.New()
 	context.AfterFunc(ctx, hub.Close)
-	events := dashboard.NewService(dashboardrepo.NewPostgres(db), hub)
+	stream := eventhub.NewShared(db, cfg.Database.DSN(cfg.Database.Name), hub)
+	go stream.Listen(ctx)
+	events := dashboard.NewService(dashboardrepo.NewPostgres(db), stream)
 
 	payments := payment.NewStripe(cfg.Stripe)
 	if !payments.Configured() {
