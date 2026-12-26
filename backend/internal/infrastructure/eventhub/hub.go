@@ -54,6 +54,14 @@ func (h *Hub) Listening() bool {
 	return len(h.subs) > 0
 }
 
+func (h *Hub) Disconnect() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for ch := range h.subs {
+		h.drop(ch)
+	}
+}
+
 func (h *Hub) Close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
