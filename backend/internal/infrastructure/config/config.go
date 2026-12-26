@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net/netip"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"ogs/internal/infrastructure/database"
@@ -30,7 +32,8 @@ type Config struct {
 }
 
 type HTTP struct {
-	Addr string
+	Addr           string
+	TrustedProxies []string
 }
 
 type JWT struct {
@@ -76,6 +79,12 @@ func Load() (Config, error) {
 			CancelURL:     getEnv("STRIPE_CANCEL_URL", "http://localhost:5173/checkout?cancelled=true"),
 		},
 	}
+
+	proxies, err := parsePrefixes(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.HTTP.TrustedProxies = proxies
 
 	useSSL, err := strconv.ParseBool(getEnv("MINIO_USE_SSL", "false"))
 	if err != nil {
@@ -138,6 +147,21 @@ func Load() (Config, error) {
 		return Config{}, errors.New("JWT_SECRET must be at least 32 characters (put it in backend/.env, see .env.example)")
 	}
 	return cfg, nil
+}
+
+func parsePrefixes(list string) ([]string, error) {
+	var prefixes []string
+	for _, value := range strings.Split(list, ",") {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(value); err != nil {
+			return nil, fmt.Errorf("TRUSTED_PROXIES must be a comma-separated list of networks such as 10.0.0.0/8: %w", err)
+		}
+		prefixes = append(prefixes, value)
+	}
+	return prefixes, nil
 }
 
 func getEnv(key, fallback string) string {
