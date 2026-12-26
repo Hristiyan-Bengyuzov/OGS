@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -23,6 +24,11 @@ type Claims struct {
 	UserID    uint
 	TokenID   string
 	ExpiresAt time.Time
+}
+
+type Revocations interface {
+	Revoke(ctx context.Context, tokenID string, expiresAt time.Time) error
+	IsRevoked(ctx context.Context, tokenID string) (bool, error)
 }
 
 type Tokens struct {
