@@ -882,7 +882,7 @@ const docTemplate = `{
         },
         "/games/{gameId}/reviews": {
             "get": {
-                "description": "Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out. status is null except on the caller's own reviews and for administrators. Sorted by creation time, oldest first, by default.",
+                "description": "Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out, except that an author still gets their own. Administrators get the real status, authors always get published on their own review, and it is null for everyone else. myReview is the caller's own review of the game, also when it is on another page, or null. Sorted by creation time, oldest first, by default.",
                 "produces": [
                     "application/json"
                 ],
@@ -973,7 +973,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Customers who own the game only, one review per game. The text is checked for abuse: a clean review is published, a clearly abusive one is hidden, and an uncertain one is flagged (visible, but waiting for an administrator). When the check is not available the review is flagged.",
+                "description": "Customers who own the game only, one review per game. The text is checked for abuse: a clean review is published, a clearly abusive one is hidden, and an uncertain one is flagged (visible, but waiting for an administrator). When the check is not available the review is flagged. The author is not told: status is always published in the response.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3599,7 +3599,7 @@ const docTemplate = `{
         },
         "/reviews/{reviewId}": {
             "get": {
-                "description": "A hidden review is returned only to its author and to administrators. status is null for everyone else.",
+                "description": "A hidden review is returned only to its author and to administrators. Administrators get the real status, the author always gets published, and it is null for everyone else.",
                 "produces": [
                     "application/json"
                 ],
@@ -3643,7 +3643,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "The author or an administrator only. Replaces the rating and the text. A changed text is checked for abuse again and the author's review gets a new status, except that a review hidden by an administrator stays hidden. An administrator's edit never changes the status.",
+                "description": "The author or an administrator only. Replaces the rating and the text. A changed text is checked for abuse again and the author's review gets a new status, except that a review hidden by an administrator stays hidden. An administrator's edit never changes the status. Administrators get the real status in the response, the author always gets published.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5824,6 +5824,9 @@ const docTemplate = `{
                 "limit": {
                     "type": "integer",
                     "example": 20
+                },
+                "myReview": {
+                    "$ref": "#/definitions/ReviewResponse"
                 },
                 "offset": {
                     "type": "integer",

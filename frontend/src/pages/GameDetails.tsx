@@ -131,11 +131,18 @@ function BuyPanel({ game }: { game: Game }) {
 
 function ReviewsSection({ game }: { game: Game }) {
   const [offset, setOffset] = useState(0)
-  const reviews = useReviews(game.id, { limit: REVIEWS, offset, orderBy: 'createdAt', order: 'desc' })
+  const filters = { limit: REVIEWS, orderBy: 'createdAt', order: 'desc' } as const
+  const reviews = useReviews(game.id, { ...filters, offset })
+  // Read from the first page, so turning pages does not unmount a half-written review.
+  const first = useReviews(game.id, { ...filters, offset: 0 })
   const { user } = useAuth()
   const owned = useOwnedGameIds()
-  const mine = reviews.data?.items.find((r) => r.author.id === user?.id)
-  const canWrite = user?.role === 'customer' && owned.data?.has(game.id) && !mine
+  const mine = user ? first.data?.myReview : null
+  const canWrite = user?.role === 'customer' && owned.data?.has(game.id) && mine === null
+  const mineElsewhere = mine && reviews.data && !reviews.data.items.some((r) => r.id === mine.id)
+
+  // Deleting a review can empty the last page.
+  if (reviews.data && offset > 0 && offset >= reviews.data.total) setOffset(0)
 
   return (
     <section aria-labelledby="reviews" className="flex flex-col gap-6 border-t border-line pt-8">
@@ -162,6 +169,11 @@ function ReviewsSection({ game }: { game: Game }) {
       </div>
 
       {canWrite && <ReviewForm gameId={game.id} />}
+      {mineElsewhere && (
+        <ul className="border-b border-line">
+          <ReviewItem review={mine} mine />
+        </ul>
+      )}
 
       {reviews.isError ? (
         <ErrorState error={reviews.error} retry={() => reviews.refetch()} />
@@ -219,7 +231,6 @@ function ReviewItem({ review, mine }: { review: Review; mine: boolean }) {
 function ReviewForm({ gameId, review, onDone }: { gameId: number; review?: Review; onDone?: () => void }) {
   const [rating, setRating] = useState(review?.rating ?? 0)
   const [text, setText] = useState(review?.text ?? '')
-  const [notice, setNotice] = useState('')
   const { create, update } = useReviewMutations(gameId)
   const mutation = review ? update : create
   const error = mutation.error instanceof ApiError ? mutation.error : null
@@ -230,12 +241,8 @@ function ReviewForm({ gameId, review, onDone }: { gameId: number; review?: Revie
       onSubmit={(e) => {
         e.preventDefault()
         const body = { rating, text: text.trim() }
-        const done = (r: Review) => {
-          setNotice(r.status === 'published' ? '' : 'Thanks. A moderator will look at your review before it counts.')
-          onDone?.()
-        }
-        if (review) update.mutate({ id: review.id, ...body }, { onSuccess: done })
-        else create.mutate(body, { onSuccess: done })
+        if (review) update.mutate({ id: review.id, ...body }, { onSuccess: onDone })
+        else create.mutate(body)
       }}
     >
       <h3 className="font-sans text-base font-semibold tracking-normal">{review ? 'Edit your review' : 'Write a review'}</h3>
@@ -254,7 +261,6 @@ function ReviewForm({ gameId, review, onDone }: { gameId: number; review?: Revie
         {error?.fields.text && <span className="text-sm text-danger">{error.fields.text}</span>}
       </label>
       {error && !error.fields.text && <p className="text-sm text-danger">{error.message}</p>}
-      {notice && <p className="text-sm text-warn">{notice}</p>}
       <div className="flex gap-3">
         <Button type="submit" loading={mutation.isPending} disabled={rating === 0 || !text.trim()}>
           {review ? 'Save review' : 'Post review'}

@@ -49,6 +49,7 @@ type Events interface {
 type GameReviews struct {
 	Page    crud.Page[Review]
 	Summary Summary
+	Mine    *Review
 }
 
 type reviewState struct {
@@ -73,19 +74,23 @@ func NewService(repo Repository, games Games, judge ai.Judge, events Events) *Se
 	return &Service{repo: repo, games: games, judge: judge, events: events}
 }
 
-func (s *Service) ListByGame(ctx context.Context, gameID uint, opts crud.ListOptions) (*GameReviews, error) {
+func (s *Service) ListByGame(ctx context.Context, viewer auth.Identity, gameID uint, opts crud.ListOptions) (*GameReviews, error) {
 	if _, err := s.games.GetByID(ctx, gameID); err != nil {
 		return nil, err
 	}
-	page, err := s.repo.ListVisible(ctx, gameID, opts)
+	page, err := s.repo.ListVisible(ctx, gameID, viewer.UserID, opts)
 	if err != nil {
 		return nil, err
 	}
-	summary, err := s.repo.Summarize(ctx, gameID)
+	summary, err := s.repo.Summarize(ctx, gameID, viewer.UserID)
 	if err != nil {
 		return nil, err
 	}
-	return &GameReviews{Page: page, Summary: summary}, nil
+	mine, err := s.findOwn(ctx, viewer, gameID)
+	if err != nil {
+		return nil, err
+	}
+	return &GameReviews{Page: page, Summary: summary, Mine: mine}, nil
 }
 
 func (s *Service) GetByID(ctx context.Context, actor auth.Identity, id uint) (*Review, error) {
@@ -193,6 +198,17 @@ func (s *Service) Moderate(ctx context.Context, actor auth.Identity, req dto.Mod
 	}
 	s.events.Publish(ctx, EventModerated, toModerationResponse(rv))
 	return rv, nil
+}
+
+func (s *Service) findOwn(ctx context.Context, viewer auth.Identity, gameID uint) (*Review, error) {
+	if viewer.UserID == 0 {
+		return nil, nil
+	}
+	rv, err := s.repo.GetByAuthor(ctx, viewer.UserID, gameID)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	return rv, err
 }
 
 func (s *Service) getManaged(ctx context.Context, actor auth.Identity, id uint) (*Review, error) {

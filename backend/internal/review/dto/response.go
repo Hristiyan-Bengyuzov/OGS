@@ -25,4 +25,5 @@ type ReviewListResponse struct {
 	Offset           int              `json:"offset" example:"0"`
 	AverageRating    *float64         `json:"averageRating" example:"4.35"`
 	AverageSentiment *float64         `json:"averageSentiment" example:"3.12"`
+	MyReview         *ReviewResponse  `json:"myReview"`
 } // @name ReviewListResponse

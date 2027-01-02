@@ -184,6 +184,8 @@ export interface ReviewPage extends Page<Review> {
   // null while the game has no rated (or no sentiment-checked) reviews
   averageRating: number | null
   averageSentiment: number | null
+  // The viewer's own review, which may be on another page
+  myReview: Review | null
 }
 
 export interface ReviewRequest {
