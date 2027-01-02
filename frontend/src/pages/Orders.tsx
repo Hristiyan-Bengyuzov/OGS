@@ -108,11 +108,9 @@ function OrderCard({
   refundByItem: Map<number, Refund>
   now: number
 }) {
-  const refundable =
-    !admin &&
-    order.status === 'paid' &&
-    !!order.paidAt &&
-    now - new Date(order.paidAt).getTime() < REFUND_DAYS * 24 * 60 * 60 * 1000
+  const refundable = !admin && order.status === 'paid'
+  // Later requests are allowed too, but a person decides them.
+  const late = !!order.paidAt && now - new Date(order.paidAt).getTime() > REFUND_DAYS * 24 * 60 * 60 * 1000
 
   return (
     <li className="rounded-[var(--radius-card)] border border-line bg-raised">
@@ -136,7 +134,8 @@ function OrderCard({
             item={item}
             currency={order.currency}
             refund={refundByItem.get(item.id)}
-            refundable={refundable}
+            refundable={refundable && item.price > 0}
+            late={late}
           />
         ))}
       </ul>
@@ -153,7 +152,19 @@ function OrderCard({
   )
 }
 
-function OrderLine({ item, currency, refund, refundable }: { item: OrderItem; currency: string; refund?: Refund; refundable: boolean }) {
+function OrderLine({
+  item,
+  currency,
+  refund,
+  refundable,
+  late,
+}: {
+  item: OrderItem
+  currency: string
+  refund?: Refund
+  refundable: boolean
+  late: boolean
+}) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -176,12 +187,12 @@ function OrderLine({ item, currency, refund, refundable }: { item: OrderItem; cu
           <span className="tabular text-ink-2">{money(item.price, currency)}</span>
         </div>
       </div>
-      {open && !refund && <RefundForm itemId={item.id} title={item.gameTitle} onClose={() => setOpen(false)} />}
+      {open && !refund && <RefundForm itemId={item.id} title={item.gameTitle} late={late} onClose={() => setOpen(false)} />}
     </li>
   )
 }
 
-function RefundForm({ itemId, title, onClose }: { itemId: number; title: string; onClose: () => void }) {
+function RefundForm({ itemId, title, late, onClose }: { itemId: number; title: string; late: boolean; onClose: () => void }) {
   const request = useRequestRefund()
   const [reason, setReason] = useState<RefundReason>('technical_problem')
   const [description, setDescription] = useState('')
@@ -194,8 +205,11 @@ function RefundForm({ itemId, title, onClose }: { itemId: number; title: string;
   return (
     <form onSubmit={submit} className="flex animate-enter flex-col gap-3 rounded-[var(--radius-control)] border border-line bg-ground p-4">
       <p className="text-sm text-ink-2">
-        Refund for <span className="font-medium text-ink">{title}</span>. If you never downloaded it, the refund is
-        immediate; otherwise it may go to a person for review. An approved refund removes the game from your library.
+        Refund for <span className="font-medium text-ink">{title}</span>.{' '}
+        {late
+          ? `You bought it more than ${REFUND_DAYS} days ago, so a person reviews the request.`
+          : 'If you never downloaded it, the refund is immediate; otherwise it may go to a person for review.'}{' '}
+        An approved refund removes the game from your library.
       </p>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-ink-2">Reason</span>
