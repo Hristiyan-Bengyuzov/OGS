@@ -133,7 +133,7 @@ function NewGuide({ gameId }: { gameId: number }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    create.mutate({ title: title.trim(), category }, { onSuccess: (g) => navigate(`/guides/${g.id}?edit=1`) })
+    create.mutate({ title: title.trim(), category }, { onSuccess: (g) => navigate(`/guides/${g.id}/edit`) })
   }
 
   return (

@@ -26,7 +26,7 @@ export const router = createBrowserRouter([
       { path: 'games', element: <Games /> },
       { path: 'games/:gameId', element: <GameDetails /> },
       { path: 'games/:gameId/guides', element: <GameGuides /> },
-      // Loaded on demand: only this page needs the Markdown renderer.
+      // Loaded on demand: only the pages of a guide need the Markdown renderer.
       { path: 'guides/:guideId', HydrateFallback: () => null, lazy: async () => ({ Component: (await import('@/pages/Guide')).default }) },
       { path: 'publishers', element: <Publishers /> },
       { path: 'publishers/:publisherId', element: <PublisherDetails /> },
@@ -37,6 +37,7 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          { path: 'guides/:guideId/edit', HydrateFallback: () => null, lazy: async () => ({ Component: (await import('@/pages/Guide')).EditGuide }) },
           { path: 'personal', element: <Personal /> },
           { path: 'orders', element: <Orders /> },
           { path: 'receipts', element: <Receipts /> },

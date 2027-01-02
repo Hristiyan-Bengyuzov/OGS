@@ -1,8 +1,8 @@
 import { ArrowLeft, Eye, Pencil, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { Guide as GuideData } from '@/api/types'
-import { Button } from '@/components/Button'
+import { Button, ButtonLink } from '@/components/Button'
 import { Page } from '@/components/Layout'
 import { ErrorState, Skeleton } from '@/components/States'
 import { useAuth } from '@/lib/auth'
@@ -17,9 +17,40 @@ import { GuideHeading, GuideSections } from './guide/GuideView'
 const GuideEditor = lazy(() => import('./guide/GuideEditor'))
 
 export default function Guide() {
+  const { guideId } = useParams()
+  const [search] = useSearchParams()
+  // Links from before the editor had its own address.
+  if (search.get('edit') === '1') return <Navigate to={`/guides/${guideId}/edit`} replace />
+  return <LoadGuide>{(guide) => <GuideReader guide={guide} />}</LoadGuide>
+}
+
+export function EditGuide() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const fromReader = (useLocation().state as { fromReader?: boolean } | null)?.fromReader
+
+  return (
+    <LoadGuide>
+      {(guide) =>
+        user?.id !== guide.author.id ? (
+          <Navigate to={`/guides/${guide.id}`} replace />
+        ) : (
+          <Page>
+            <GameLink gameId={guide.gameId} />
+            <Suspense fallback={<Skeleton className="h-96 max-w-3xl" />}>
+              {/* Goes back to the page it was opened from, so the history does not get the same page twice. */}
+              <GuideEditor guide={guide} onClose={() => (fromReader ? navigate(-1) : navigate(`/guides/${guide.id}`, { replace: true }))} />
+            </Suspense>
+          </Page>
+        )
+      }
+    </LoadGuide>
+  )
+}
+
+// Reading and editing share the cached guide, so going from one to the other does not count as another view.
+function LoadGuide({ children }: { children: (guide: GuideData) => ReactNode }) {
   const guide = useGuide(Number(useParams().guideId))
-  const [search, setSearch] = useSearchParams()
-  const { user, isAdmin } = useAuth()
 
   if (guide.isError)
     return (
@@ -38,20 +69,12 @@ export default function Guide() {
       </Page>
     )
 
-  const g = guide.data
-  const isAuthor = user?.id === g.author.id
-  const editing = isAuthor && search.get('edit') === '1'
-  const setEditing = (on: boolean) => setSearch(on ? { edit: '1' } : {}, { replace: true })
+  return children(guide.data)
+}
 
-  if (editing)
-    return (
-      <Page>
-        <GameLink gameId={g.gameId} />
-        <Suspense fallback={<Skeleton className="h-96 max-w-3xl" />}>
-          <GuideEditor guide={g} onClose={() => setEditing(false)} />
-        </Suspense>
-      </Page>
-    )
+function GuideReader({ guide: g }: { guide: GuideData }) {
+  const { user, isAdmin } = useAuth()
+  const isAuthor = user?.id === g.author.id
 
   return (
     <Page narrow>
@@ -68,7 +91,7 @@ export default function Guide() {
         </p>
         {(isAuthor || isAdmin) && (
           <div className="flex flex-wrap items-center gap-2">
-            {isAuthor && <EditButton guideId={g.id} onClick={() => setEditing(true)} />}
+            {isAuthor && <EditButton guideId={g.id} />}
             <DeleteGuide guide={g} />
           </div>
         )}
@@ -84,13 +107,13 @@ function Sections({ guide }: { guide: GuideData }) {
   return <GuideSections sections={sections} urls={useImageUrls(guide)} />
 }
 
-function EditButton({ guideId, onClick }: { guideId: number; onClick: () => void }) {
+function EditButton({ guideId }: { guideId: number }) {
   const unsaved = !!guideDrafts.useAll().get(guideId)?.content
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={onClick}>
+      <ButtonLink size="sm" variant="secondary" to={`/guides/${guideId}/edit`} state={{ fromReader: true }}>
         <Pencil className="size-3.5" /> {unsaved ? 'Continue editing' : 'Edit'}
-      </Button>
+      </ButtonLink>
       {unsaved && <span className="text-sm text-warn">You have changes that are not saved yet.</span>}
     </>
   )
