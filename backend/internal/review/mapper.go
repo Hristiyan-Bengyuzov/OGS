@@ -12,21 +12,28 @@ import (
 const deletedAuthor = "Deleted user"
 
 func toResponse(rv *Review, viewer auth.Identity) dto.ReviewResponse {
-	var status *string
-	if canManage(viewer, rv) {
-		s := string(rv.Status)
-		status = &s
-	}
 	return dto.ReviewResponse{
 		ID:        rv.ID,
 		GameID:    rv.GameID,
 		Author:    dto.ReviewAuthor{ID: rv.UserID, Name: authorName(rv.User)},
 		Rating:    rv.Rating,
 		Text:      rv.Text,
-		Status:    status,
+		Status:    shownStatus(rv, viewer),
 		CreatedAt: rv.CreatedAt,
 		UpdatedAt: rv.UpdatedAt,
 	}
+}
+
+func shownStatus(rv *Review, viewer auth.Identity) *string {
+	status := string(rv.Status)
+	switch {
+	case isAdministrator(viewer):
+	case rv.UserID == viewer.UserID:
+		status = string(StatusPublished)
+	default:
+		return nil
+	}
+	return &status
 }
 
 func toListResponse(reviews *GameReviews, opts crud.ListOptions, viewer auth.Identity) dto.ReviewListResponse {

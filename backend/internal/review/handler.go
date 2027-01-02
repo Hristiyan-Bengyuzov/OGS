@@ -44,7 +44,7 @@ func (h *Handler) ModerationRoutes() chi.Router {
 }
 
 // @Summary      List reviews of a game
-// @Description  Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out. status is null except on the caller's own reviews and for administrators. Sorted by creation time, oldest first, by default.
+// @Description  Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out. Administrators get the real status, authors always get published on their own review, and it is null for everyone else. Sorted by creation time, oldest first, by default.
 // @Tags         reviews
 // @Produce      json
 // @Param        gameId   path      int     true   "Game ID"
@@ -79,7 +79,7 @@ func (h *Handler) listByGame(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Review a game
-// @Description  Customers who own the game only, one review per game. The text is checked for abuse: a clean review is published, a clearly abusive one is hidden, and an uncertain one is flagged (visible, but waiting for an administrator). When the check is not available the review is flagged.
+// @Description  Customers who own the game only, one review per game. The text is checked for abuse: a clean review is published, a clearly abusive one is hidden, and an uncertain one is flagged (visible, but waiting for an administrator). When the check is not available the review is flagged. The author is not told: status is always published in the response.
 // @Tags         reviews
 // @Accept       json
 // @Produce      json
@@ -116,7 +116,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Get a review
-// @Description  A hidden review is returned only to its author and to administrators. status is null for everyone else.
+// @Description  A hidden review is returned only to its author and to administrators. Administrators get the real status, the author always gets published, and it is null for everyone else.
 // @Tags         reviews
 // @Produce      json
 // @Param        reviewId  path      int  true  "Review ID"
@@ -141,7 +141,7 @@ func (h *Handler) getByID(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Update a review
-// @Description  The author or an administrator only. Replaces the rating and the text. A changed text is checked for abuse again and the author's review gets a new status, except that a review hidden by an administrator stays hidden. An administrator's edit never changes the status.
+// @Description  The author or an administrator only. Replaces the rating and the text. A changed text is checked for abuse again and the author's review gets a new status, except that a review hidden by an administrator stays hidden. An administrator's edit never changes the status. Administrators get the real status in the response, the author always gets published.
 // @Tags         reviews
 // @Accept       json
 // @Produce      json

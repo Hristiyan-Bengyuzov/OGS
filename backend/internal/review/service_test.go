@@ -104,7 +104,6 @@ func TestHiddenReviewsAreOnlyShownToTheirAuthor(t *testing.T) {
 	if _, err := service.GetByID(t.Context(), author, 1); err != nil {
 		t.Errorf("the author got error %v", err)
 	}
-	stranger := auth.Identity{UserID: 8, Role: string(user.RoleCustomer)}
 	if _, err := service.GetByID(t.Context(), stranger, 1); !errors.Is(err, ErrNotFound) {
 		t.Errorf("a stranger got error %v, want ErrNotFound", err)
 	}
