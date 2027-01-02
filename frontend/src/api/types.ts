@@ -146,6 +146,8 @@ export interface GameFilters extends ListParams {
   genreId?: ID
   minPrice?: number
   maxPrice?: number
+  releasedFrom?: string
+  releasedTo?: string
   orderBy?: GameSort
 }
 
