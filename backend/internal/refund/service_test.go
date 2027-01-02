@@ -76,6 +76,17 @@ func (f *fakeRepository) Reject(context.Context, uint, uint) error {
 	return nil
 }
 
+func (f *fakeRepository) MarkFailed(_ context.Context, id uint, stripeRefundID string) (bool, error) {
+	if f.request == nil || f.request.ID != id || f.request.StripeRefundID == nil || *f.request.StripeRefundID != stripeRefundID {
+		return false, ErrNotFound
+	}
+	if f.request.Status != StatusApproved {
+		return false, nil
+	}
+	f.request.Status = StatusFailed
+	return true, nil
+}
+
 type fakePayments struct {
 	err     error
 	found   string
@@ -216,6 +227,8 @@ func TestDecide(t *testing.T) {
 		"reject after a payout":   {StatusPending, "reject", "re_1", ErrAlreadyRefunded, 0, false},
 		"decided earlier":         {StatusApproved, "approve", "", ErrAlreadyDecided, 0, false},
 		"rejected, then approved": {StatusRejected, "approve", "", ErrAlreadyDecided, 0, false},
+		"failed, then approved":   {StatusFailed, "approve", "", ErrAlreadyDecided, 0, false},
+		"failed, then rejected":   {StatusFailed, "reject", "", ErrAlreadyDecided, 0, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo := &fakeRepository{order: paidOrder(0), price: 1999}
@@ -227,6 +240,41 @@ func TestDecide(t *testing.T) {
 			}
 			if len(payments.payouts) != tc.payouts || repo.rejected != tc.rejected {
 				t.Errorf("got %d payouts, rejected %v", len(payments.payouts), repo.rejected)
+			}
+		})
+	}
+}
+
+func TestMarkFailed(t *testing.T) {
+	refundID := "re_1"
+	for name, tc := range map[string]struct {
+		status   Status
+		stored   *string
+		refundID string
+		want     Status
+		events   int
+	}{
+		"approved":       {StatusApproved, &refundID, "re_1", StatusFailed, 1},
+		"unknown refund": {StatusApproved, &refundID, "re_other", StatusApproved, 0},
+		"not approved":   {StatusPending, nil, "re_1", StatusPending, 0},
+		"failed earlier": {StatusFailed, &refundID, "re_1", StatusFailed, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repo, events := &fakeRepository{order: paidOrder(0), price: 1999}, &fakeEvents{}
+			source, administratorID := ai.SourceAdmin, administrator.UserID
+			repo.request = &RefundRequest{ID: 20, UserID: customer.UserID, Status: tc.status, StripeRefundID: tc.stored,
+				OrderItem: repo.item(), DecisionSource: &source, DecidedByID: &administratorID}
+			service := NewService(repo, &fakePayments{}, &fakeJudge{}, events)
+			for range 2 {
+				if err := service.MarkFailed(t.Context(), 20, tc.refundID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if repo.request.Status != tc.want || *repo.request.DecisionSource != source || *repo.request.DecidedByID != administratorID {
+				t.Errorf("got request %+v, want status %q and the same decision", repo.request, tc.want)
+			}
+			if len(events.names) != tc.events || tc.events == 1 && events.names[0] != EventFailed {
+				t.Errorf("got events %v, want %d", events.names, tc.events)
 			}
 		})
 	}

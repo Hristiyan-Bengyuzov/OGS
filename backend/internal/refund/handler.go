@@ -30,12 +30,12 @@ func (h *Handler) Routes() chi.Router {
 }
 
 // @Summary      List refund requests
-// @Description  Customers get their own refund requests; the userId filter is ignored for them. Administrators get all of them, with the AI result in analysis. customer is null in lists. Sorted by creation time, oldest first, by default.
+// @Description  Customers get their own refund requests; the userId filter is ignored for them. Administrators get all of them, with the AI result in analysis. customer is null in lists. failed means that the refund was approved but the bank returned the money, so it has to be paid back another way; the game stays removed and the receipt stays valid. Sorted by creation time, oldest first, by default.
 // @Tags         refunds
 // @Produce      json
 // @Security     BearerAuth
 // @Param        userId   query     int     false  "Only requests of this user (administrators only)"  minimum(1)
-// @Param        status   query     string  false  "Only requests with this status"                    Enums(pending, approved, rejected)
+// @Param        status   query     string  false  "Only requests with this status"                    Enums(pending, approved, rejected, failed)
 // @Param        limit    query     int     false  "Number of requests to return"                      default(20)  minimum(1)  maximum(100)
 // @Param        offset   query     int     false  "Number of requests to skip"                        default(0)   minimum(0)
 // @Param        orderBy  query     string  false  "Field to order by"                                 default(createdAt)  Enums(id, status, createdAt, decidedAt)

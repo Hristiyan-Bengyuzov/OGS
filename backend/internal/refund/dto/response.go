@@ -12,7 +12,7 @@ type RefundResponse struct {
 	Currency       string          `json:"currency" example:"EUR"`
 	Reason         string          `json:"reason" enums:"technical_problem,not_as_described,accidental_purchase,other" example:"technical_problem"`
 	Description    string          `json:"description" example:"The game crashes every time I start the second chapter."`
-	Status         string          `json:"status" enums:"pending,approved,rejected" example:"pending"`
+	Status         string          `json:"status" enums:"pending,approved,rejected,failed" example:"pending"`
 	DecisionSource *string         `json:"decisionSource" enums:"policy,ai,admin" example:"admin"`
 	DecidedByID    *uint           `json:"decidedById" example:"1"`
 	DecidedAt      *time.Time      `json:"decidedAt" example:"2026-11-08T13:00:00Z"`
@@ -40,6 +40,7 @@ type RefundCustomer struct {
 	PendingRefunds  int64      `json:"pendingRefunds" example:"1"`
 	ApprovedRefunds int64      `json:"approvedRefunds" example:"2"`
 	RejectedRefunds int64      `json:"rejectedRefunds" example:"0"`
+	FailedRefunds   int64      `json:"failedRefunds" example:"0"`
 } // @name RefundCustomer
 
 type RefundListResponse struct {

@@ -17,6 +17,7 @@ type History struct {
 	Pending  int64
 	Approved int64
 	Rejected int64
+	Failed   int64
 }
 
 type Approval struct {
@@ -36,4 +37,5 @@ type Repository interface {
 	Create(ctx context.Context, rr *RefundRequest) error
 	Approve(ctx context.Context, id uint, a Approval, pay func(ctx context.Context) (refundID string, err error)) error
 	Reject(ctx context.Context, id, administratorID uint) error
+	MarkFailed(ctx context.Context, id uint, stripeRefundID string) (changed bool, err error)
 }

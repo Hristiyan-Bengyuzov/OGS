@@ -45,6 +45,7 @@ func toDetailsResponse(d *Details, viewer auth.Identity) dto.RefundResponse {
 			PendingRefunds:  d.Customer.History.Pending,
 			ApprovedRefunds: d.Customer.History.Approved,
 			RejectedRefunds: d.Customer.History.Rejected,
+			FailedRefunds:   d.Customer.History.Failed,
 		}
 	}
 	return res

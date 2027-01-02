@@ -95,7 +95,7 @@ if [ -n "$stripe_key" ]; then
   fi
   step 'Forwarding Stripe webhooks to the API'
   STRIPE_API_KEY="$stripe_key" "$stripe" listen \
-    --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired \
+    --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,refund.failed \
     --forward-to localhost:8080/api/stripe/webhook &
   remember 'The Stripe listener'
 fi

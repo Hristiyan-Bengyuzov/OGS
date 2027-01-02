@@ -26,6 +26,10 @@ type Users interface {
 	GetByID(ctx context.Context, id uint) (*user.User, error)
 }
 
+type Refunds interface {
+	MarkFailed(ctx context.Context, requestID uint, stripeRefundID string) error
+}
+
 type Checkout struct {
 	Order      *Order
 	ReceiptIDs []uint
@@ -36,11 +40,12 @@ type Service struct {
 	repo     Repository
 	users    Users
 	payments Payments
+	refunds  Refunds
 	vatRate  int
 }
 
-func NewService(repo Repository, users Users, payments Payments, vatRate int) *Service {
-	return &Service{repo: repo, users: users, payments: payments, vatRate: vatRate}
+func NewService(repo Repository, users Users, payments Payments, refunds Refunds, vatRate int) *Service {
+	return &Service{repo: repo, users: users, payments: payments, refunds: refunds, vatRate: vatRate}
 }
 
 func (s *Service) List(ctx context.Context, actor auth.Identity, filter dto.OrderFilter, opts crud.ListOptions) (crud.Page[Order], map[uint][]uint, error) {
@@ -144,6 +149,8 @@ func (s *Service) HandleWebhook(ctx context.Context, payload []byte, signature s
 		return s.markPaid(ctx, event.SessionID)
 	case EventFailed:
 		return s.markFailed(ctx, event.SessionID)
+	case EventRefundFailed:
+		return s.refunds.MarkFailed(ctx, event.RefundRequestID, event.RefundID)
 	default:
 		return nil
 	}

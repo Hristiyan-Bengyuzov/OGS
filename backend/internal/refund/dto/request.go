@@ -12,5 +12,5 @@ type DecideRefundRequest struct {
 
 type RefundFilter struct {
 	UserID *uint  `query:"userId" validate:"omitempty,min=1"`
-	Status string `query:"status" validate:"omitempty,oneof=pending approved rejected"`
+	Status string `query:"status" validate:"omitempty,oneof=pending approved rejected failed"`
 }

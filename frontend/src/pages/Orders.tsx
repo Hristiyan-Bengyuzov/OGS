@@ -30,6 +30,7 @@ const refundLabel: Record<Refund['status'], string> = {
   pending: 'Refund requested, waiting for review',
   approved: 'Refunded',
   rejected: 'Refund declined',
+  failed: 'Refund failed, we are looking into it',
 }
 
 export default function Orders() {
@@ -154,7 +155,7 @@ function OrderLine({ item, currency, refund, refundable }: { item: OrderItem; cu
         </Link>
         <div className="flex items-center gap-4">
           {refund ? (
-            <span className={`text-sm ${refund.status === 'rejected' ? 'text-danger' : 'text-ink-2'}`}>{refundLabel[refund.status]}</span>
+            <span className={`text-sm ${refund.status === 'rejected' || refund.status === 'failed' ? 'text-danger' : 'text-ink-2'}`}>{refundLabel[refund.status]}</span>
           ) : (
             refundable &&
             !open && (

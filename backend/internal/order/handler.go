@@ -134,7 +134,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Stripe webhook
-// @Description  Called by Stripe only, never by clients. The Stripe-Signature header is verified against the raw body. A paid Checkout Session marks the order paid, adds the games to the customer's library and issues the purchase receipt; an expired or failed one cancels the order. Repeated events are ignored. Errors other than a bad signature return 500, so Stripe retries the event.
+// @Description  Called by Stripe only, never by clients. The Stripe-Signature header is verified against the raw body. A paid Checkout Session marks the order paid, adds the games to the customer's library and issues the purchase receipt; an expired or failed one cancels the order. A failed refund marks its refund request as failed. Repeated events are ignored. Errors other than a bad signature return 500, so Stripe retries the event.
 // @Tags         stripe
 // @Accept       json
 // @Param        Stripe-Signature  header  string  true  "Signature computed by Stripe"

@@ -109,6 +109,16 @@ func (f *fakePayments) ExpireCheckout(_ context.Context, id string) error {
 	return nil
 }
 
+type fakeRefunds struct {
+	err    error
+	failed []PaymentEvent
+}
+
+func (f *fakeRefunds) MarkFailed(_ context.Context, requestID uint, stripeRefundID string) error {
+	f.failed = append(f.failed, PaymentEvent{RefundID: stripeRefundID, RefundRequestID: requestID})
+	return f.err
+}
+
 func catalog() []game.Game {
 	return []game.Game{
 		{ID: 1, Title: "Paid", Price: 1999, Currency: "USD"},
@@ -157,7 +167,7 @@ func TestCheckoutRefuses(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo := &fakeRepository{games: catalog(), owned: tc.owned}
-			service := NewService(repo, fakeUsers{}, &tc.payments, 2000)
+			service := NewService(repo, fakeUsers{}, &tc.payments, &fakeRefunds{}, 2000)
 			_, err := service.Checkout(t.Context(), customer, dto.CreateOrderRequest{GameIDs: tc.games})
 			if !errors.Is(err, tc.want) {
 				t.Errorf("got error %v, want %v", err, tc.want)
@@ -173,7 +183,7 @@ func TestCheckoutStartsAPayment(t *testing.T) {
 	old := "cs_old"
 	repo := &fakeRepository{games: catalog(), pending: []Order{{ID: 50, StripeSessionID: &old}}}
 	payments := &fakePayments{}
-	service := NewService(repo, fakeUsers{}, payments, 2000)
+	service := NewService(repo, fakeUsers{}, payments, &fakeRefunds{}, 2000)
 
 	checkout, err := service.Checkout(t.Context(), customer, dto.CreateOrderRequest{GameIDs: []uint{1, 2}})
 	if err != nil {
@@ -195,7 +205,7 @@ func TestCheckoutStartsAPayment(t *testing.T) {
 
 func TestCheckoutCancelsTheOrderWhenPaymentFails(t *testing.T) {
 	repo := &fakeRepository{games: catalog()}
-	service := NewService(repo, fakeUsers{}, &fakePayments{err: errors.New("stripe is down")}, 2000)
+	service := NewService(repo, fakeUsers{}, &fakePayments{err: errors.New("stripe is down")}, &fakeRefunds{}, 2000)
 	if _, err := service.Checkout(t.Context(), customer, dto.CreateOrderRequest{GameIDs: []uint{1}}); err == nil {
 		t.Fatal("the error was lost")
 	}
@@ -206,7 +216,7 @@ func TestCheckoutCancelsTheOrderWhenPaymentFails(t *testing.T) {
 
 func TestFreeGamesNeedNoPayment(t *testing.T) {
 	repo := &fakeRepository{games: catalog()}
-	service := NewService(repo, fakeUsers{}, &fakePayments{off: true}, 2000)
+	service := NewService(repo, fakeUsers{}, &fakePayments{off: true}, &fakeRefunds{}, 2000)
 	checkout, err := service.Checkout(t.Context(), customer, dto.CreateOrderRequest{GameIDs: []uint{2}})
 	if err != nil {
 		t.Fatal(err)
@@ -234,7 +244,7 @@ func TestWebhook(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			repo := &fakeRepository{bySession: tc.order}
-			service := NewService(repo, fakeUsers{}, &fakePayments{event: PaymentEvent{Type: tc.event, SessionID: "cs_1"}}, 2000)
+			service := NewService(repo, fakeUsers{}, &fakePayments{event: PaymentEvent{Type: tc.event, SessionID: "cs_1"}}, &fakeRefunds{}, 2000)
 			if err := service.HandleWebhook(t.Context(), nil, ""); err != nil {
 				t.Fatal(err)
 			}
@@ -251,9 +261,28 @@ func TestWebhook(t *testing.T) {
 	}
 }
 
+func TestWebhookHandsOverFailedRefunds(t *testing.T) {
+	for name, want := range map[string]error{"saved": nil, "not saved": errors.New("the database is down")} {
+		t.Run(name, func(t *testing.T) {
+			repo, refunds := &fakeRepository{}, &fakeRefunds{err: want}
+			payments := &fakePayments{event: PaymentEvent{Type: EventRefundFailed, RefundID: "re_1", RefundRequestID: 20}}
+			err := NewService(repo, fakeUsers{}, payments, refunds, 2000).HandleWebhook(t.Context(), nil, "")
+			if !errors.Is(err, want) {
+				t.Errorf("got error %v, want %v", err, want)
+			}
+			if len(refunds.failed) != 1 || refunds.failed[0].RefundID != "re_1" || refunds.failed[0].RefundRequestID != 20 {
+				t.Errorf("got failed refunds %+v", refunds.failed)
+			}
+			if len(repo.fulfilled) != 0 || len(repo.cancelled) != 0 {
+				t.Error("a failed refund changed an order")
+			}
+		})
+	}
+}
+
 func TestWebhookRejectsABadSignature(t *testing.T) {
 	repo := &fakeRepository{}
-	service := NewService(repo, fakeUsers{}, &fakePayments{err: ErrInvalidWebhook, event: PaymentEvent{Type: EventPaid}}, 2000)
+	service := NewService(repo, fakeUsers{}, &fakePayments{err: ErrInvalidWebhook, event: PaymentEvent{Type: EventPaid}}, &fakeRefunds{}, 2000)
 	if err := service.HandleWebhook(t.Context(), nil, "forged"); !errors.Is(err, ErrInvalidWebhook) {
 		t.Errorf("got error %v", err)
 	}

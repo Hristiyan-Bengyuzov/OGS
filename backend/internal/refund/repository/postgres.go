@@ -24,7 +24,7 @@ var _ refund.Repository = (*Postgres)(nil)
 const otherPurchase = `SELECT oi.id FROM order_items oi
 JOIN orders o ON o.id = oi.order_id
 WHERE o.user_id = ? AND o.status = ? AND oi.game_id = ? AND oi.id <> ?
-AND NOT EXISTS (SELECT 1 FROM refund_requests rr WHERE rr.order_item_id = oi.id AND rr.status = ?)
+AND NOT EXISTS (SELECT 1 FROM refund_requests rr WHERE rr.order_item_id = oi.id AND rr.status IN ?)
 ORDER BY oi.id DESC LIMIT 1`
 
 type Postgres struct {
@@ -130,8 +130,8 @@ func (r *Postgres) DownloadCount(ctx context.Context, userID, gameID uint) (int,
 func (r *Postgres) History(ctx context.Context, userID uint) (refund.History, error) {
 	var h refund.History
 	err := r.db.WithContext(ctx).Model(&refund.RefundRequest{}).Where("user_id = ?", userID).
-		Select("count(*) FILTER (WHERE status = ?) AS pending, count(*) FILTER (WHERE status = ?) AS approved, count(*) FILTER (WHERE status = ?) AS rejected",
-			refund.StatusPending, refund.StatusApproved, refund.StatusRejected).
+		Select("count(*) FILTER (WHERE status = ?) AS pending, count(*) FILTER (WHERE status = ?) AS approved, count(*) FILTER (WHERE status = ?) AS rejected, count(*) FILTER (WHERE status = ?) AS failed",
+			refund.StatusPending, refund.StatusApproved, refund.StatusRejected, refund.StatusFailed).
 		Scan(&h).Error
 	if err != nil {
 		return refund.History{}, fmt.Errorf("get refund history of user %d: %w", userID, err)
@@ -199,6 +199,35 @@ func (r *Postgres) Reject(ctx context.Context, id, administratorID uint) error {
 	return fmt.Errorf("reject refund request %d: %w", id, err)
 }
 
+func (r *Postgres) MarkFailed(ctx context.Context, id uint, stripeRefundID string) (bool, error) {
+	changed := false
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var rr refund.RefundRequest
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(&rr).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return refund.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if rr.StripeRefundID == nil || *rr.StripeRefundID != stripeRefundID {
+			return refund.ErrNotFound
+		}
+		if rr.Status != refund.StatusApproved {
+			return nil
+		}
+		changed = true
+		return tx.Model(&rr).Update("status", refund.StatusFailed).Error
+	})
+	if errors.Is(err, refund.ErrNotFound) {
+		return false, err
+	}
+	if err != nil {
+		return false, fmt.Errorf("mark refund request %d as failed: %w", id, err)
+	}
+	return changed, nil
+}
+
 func (r *Postgres) loadItems(ctx context.Context, requests []refund.RefundRequest) error {
 	if len(requests) == 0 {
 		return nil
@@ -251,7 +280,8 @@ func takeBack(tx *gorm.DB, userID uint, item order.OrderItem, neverDownloaded bo
 	}
 
 	var other []uint
-	err = tx.Raw(otherPurchase, userID, order.StatusPaid, item.GameID, item.ID, refund.StatusApproved).Scan(&other).Error
+	takenBack := []refund.Status{refund.StatusApproved, refund.StatusFailed}
+	err = tx.Raw(otherPurchase, userID, order.StatusPaid, item.GameID, item.ID, takenBack).Scan(&other).Error
 	if err != nil {
 		return err
 	}

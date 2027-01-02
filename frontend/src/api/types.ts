@@ -373,7 +373,7 @@ export interface ReceiptFilters extends ListParams {
 }
 
 export type RefundReason = 'technical_problem' | 'not_as_described' | 'accidental_purchase' | 'other'
-export type RefundStatus = 'pending' | 'approved' | 'rejected'
+export type RefundStatus = 'pending' | 'approved' | 'rejected' | 'failed'
 
 export interface Refund {
   id: ID
@@ -403,6 +403,7 @@ export interface Refund {
     approvedRefunds: number
     pendingRefunds: number
     rejectedRefunds: number
+    failedRefunds: number
   } | null
   createdAt: string
   updatedAt: string
@@ -441,4 +442,4 @@ export interface DashboardStats {
 export type DashboardEvent =
   | { type: 'stats'; data: DashboardStats }
   | { type: 'review.queued' | 'review.moderated'; data: ModerationReview }
-  | { type: 'refund.requested' | 'refund.decided'; data: Refund }
+  | { type: 'refund.requested' | 'refund.decided' | 'refund.failed'; data: Refund }

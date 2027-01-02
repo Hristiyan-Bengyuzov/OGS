@@ -154,5 +154,5 @@ npm run dev
 MinIO has to be running first. For payments, also run this in a third terminal. `STRIPE_API_KEY` has to be set to your test key there, and the `whsec_...` text it prints belongs in `STRIPE_WEBHOOK_SECRET`:
 
 ```bash
-stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:8080/api/stripe/webhook
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,refund.failed --forward-to localhost:8080/api/stripe/webhook
 ```
