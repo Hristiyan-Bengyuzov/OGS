@@ -17,10 +17,13 @@ import (
 
 var _ game.Repository = (*Postgres)(nil)
 
-const sortByRating = "rating"
+const (
+	sortByRating    = "rating"
+	sortBySentiment = "sentiment"
+)
 
 const ratingTotals = `LEFT JOIN LATERAL (
-SELECT coalesce(avg(rating), 0) AS average_rating
+SELECT coalesce(avg(rating), 0) AS average_rating, coalesce(avg(ai_sentiment_score), -1) AS average_sentiment
 FROM reviews WHERE reviews.game_id = games.id AND reviews.status <> ?
 ) AS rating_totals ON true`
 
@@ -33,13 +36,14 @@ func NewPostgres(db *gorm.DB) *Postgres {
 	return &Postgres{
 		GormRepository: crud.NewGormRepository[game.Game](db, crud.GormConfig{
 			Sortable: map[string]string{
-				"id":          "id",
-				"title":       "title",
-				"price":       "price",
-				sortByRating:  "average_rating",
-				"releaseDate": "release_date",
-				"createdAt":   "created_at",
-				"updatedAt":   "updated_at",
+				"id":            "id",
+				"title":         "title",
+				"price":         "price",
+				sortByRating:    "average_rating",
+				sortBySentiment: "average_sentiment",
+				"releaseDate":   "release_date",
+				"createdAt":     "created_at",
+				"updatedAt":     "updated_at",
 			},
 			DefaultSort: "title",
 			NotFound:    game.ErrNotFound,
@@ -54,7 +58,7 @@ func (r *Postgres) List(ctx context.Context, opts crud.ListOptions) (crud.Page[g
 
 func (r *Postgres) ListFiltered(ctx context.Context, filter game.Filter, opts crud.ListOptions) (crud.Page[game.Game], error) {
 	page, err := r.GormRepository.ListFiltered(ctx, opts, func(tx *gorm.DB) *gorm.DB {
-		if opts.OrderBy == sortByRating {
+		if opts.OrderBy == sortByRating || opts.OrderBy == sortBySentiment {
 			tx = tx.Joins(ratingTotals, review.StatusHidden)
 		}
 		if filter.Search != "" {
