@@ -20,9 +20,11 @@ type UpdateGameRequest struct {
 } // @name UpdateGameRequest
 
 type GameFilter struct {
-	Search      string `query:"search" validate:"max=200"`
-	PublisherID *uint  `query:"publisherId" validate:"omitempty,min=1"`
-	GenreID     *uint  `query:"genreId" validate:"omitempty,min=1"`
-	MinPrice    *int64 `query:"minPrice" validate:"omitempty,min=0"`
-	MaxPrice    *int64 `query:"maxPrice" validate:"omitempty,min=0"`
+	Search       string `query:"search" validate:"max=200"`
+	PublisherID  *uint  `query:"publisherId" validate:"omitempty,min=1"`
+	GenreID      *uint  `query:"genreId" validate:"omitempty,min=1"`
+	MinPrice     *int64 `query:"minPrice" validate:"omitempty,min=0"`
+	MaxPrice     *int64 `query:"maxPrice" validate:"omitempty,min=0"`
+	ReleasedFrom string `query:"releasedFrom" validate:"omitempty,datetime=2006-01-02"`
+	ReleasedTo   string `query:"releasedTo" validate:"omitempty,datetime=2006-01-02"`
 }

@@ -41,21 +41,23 @@ func (h *Handler) PublisherRoutes(r chi.Router) {
 }
 
 // @Summary      List games
-// @Description  Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. averageRating (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that are not hidden; the averages are null when there is nothing to average, and games without reviews sort as rating 0. Sorted by title by default.
+// @Description  Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. releasedFrom and releasedTo are both inclusive; releasedTo must not be before releasedFrom. averageRating (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that are not hidden; the averages are null when there is nothing to average, games without reviews sort as rating 0, and games without a sentiment sort below the most negative one. Sorted by title by default.
 // @Tags         games
 // @Produce      json
-// @Param        search       query     string  false  "Part of the title"
-// @Param        publisherId  query     int     false  "Only games of this publisher"            minimum(1)
-// @Param        genreId      query     int     false  "Only games that have this genre"         minimum(1)
-// @Param        minPrice     query     int     false  "Lowest price in cents"                   minimum(0)
-// @Param        maxPrice     query     int     false  "Highest price in cents"                  minimum(0)
-// @Param        limit        query     int     false  "Number of games to return"               default(20)  minimum(1)  maximum(100)
-// @Param        offset       query     int     false  "Number of games to skip"                 default(0)   minimum(0)
-// @Param        orderBy      query     string  false  "Field to order by"                       default(title)  Enums(id, title, price, rating, releaseDate, createdAt, updatedAt)
-// @Param        order        query     string  false  "Sort direction"                          default(asc)    Enums(asc, desc)
-// @Success      200          {object}  dto.GameListResponse
-// @Failure      400          {object}  httpx.ErrorResponse
-// @Failure      500          {object}  httpx.ErrorResponse
+// @Param        search        query     string  false  "Part of the title"
+// @Param        publisherId   query     int     false  "Only games of this publisher"                  minimum(1)
+// @Param        genreId       query     int     false  "Only games that have this genre"               minimum(1)
+// @Param        minPrice      query     int     false  "Lowest price in cents"                         minimum(0)
+// @Param        maxPrice      query     int     false  "Highest price in cents"                        minimum(0)
+// @Param        releasedFrom  query     string  false  "Released on or after this date (YYYY-MM-DD)"   format(date)
+// @Param        releasedTo    query     string  false  "Released on or before this date (YYYY-MM-DD)"  format(date)
+// @Param        limit         query     int     false  "Number of games to return"                     default(20)  minimum(1)  maximum(100)
+// @Param        offset        query     int     false  "Number of games to skip"                       default(0)   minimum(0)
+// @Param        orderBy       query     string  false  "Field to order by"                             default(title)  Enums(id, title, price, rating, sentiment, releaseDate, createdAt, updatedAt)
+// @Param        order         query     string  false  "Sort direction"                                default(asc)    Enums(asc, desc)
+// @Success      200           {object}  dto.GameListResponse
+// @Failure      400           {object}  httpx.ErrorResponse
+// @Failure      500           {object}  httpx.ErrorResponse
 // @Router       /games [get]
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	opts, err := httpx.ParseListOptions(r)
@@ -85,7 +87,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 // @Param        publisherId  path      int     true   "Publisher ID"
 // @Param        limit        query     int     false  "Number of games to return"  default(20)  minimum(1)  maximum(100)
 // @Param        offset       query     int     false  "Number of games to skip"    default(0)   minimum(0)
-// @Param        orderBy      query     string  false  "Field to order by"          default(title)  Enums(id, title, price, rating, releaseDate, createdAt, updatedAt)
+// @Param        orderBy      query     string  false  "Field to order by"          default(title)  Enums(id, title, price, rating, sentiment, releaseDate, createdAt, updatedAt)
 // @Param        order        query     string  false  "Sort direction"             default(asc)    Enums(asc, desc)
 // @Success      200          {object}  dto.GameListResponse
 // @Failure      400          {object}  httpx.ErrorResponse

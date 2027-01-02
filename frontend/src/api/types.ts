@@ -138,7 +138,7 @@ export interface GameRequest {
   genreIds?: ID[]
 }
 
-export type GameSort = 'title' | 'price' | 'rating' | 'releaseDate' | 'createdAt'
+export type GameSort = 'title' | 'price' | 'rating' | 'sentiment' | 'releaseDate' | 'createdAt'
 
 export interface GameFilters extends ListParams {
   search?: string
@@ -146,6 +146,8 @@ export interface GameFilters extends ListParams {
   genreId?: ID
   minPrice?: number
   maxPrice?: number
+  releasedFrom?: string
+  releasedTo?: string
   orderBy?: GameSort
 }
 
