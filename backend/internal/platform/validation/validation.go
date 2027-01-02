@@ -68,8 +68,8 @@ func message(fe validator.FieldError) string {
 		return "must be in the format " + layoutNames.Replace(fe.Param())
 	case "unique":
 		return "must not contain duplicates"
-	case "url":
-		return "must be a valid URL"
+	case "http_url":
+		return "must be a web address starting with http:// or https://"
 	case "email":
 		return "must be a valid e-mail address"
 	case "oneof":
