@@ -84,7 +84,7 @@ try {
             Write-Step 'Saved STRIPE_WEBHOOK_SECRET in backend/.env'
         }
         Write-Step 'Forwarding Stripe webhooks to the API'
-        $events = 'checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired'
+        $events = 'checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,refund.failed'
         $null = Start-Tool $stripe @('listen', '--events', $events, '--forward-to', 'localhost:8080/api/stripe/webhook') $backend
         Remove-Item Env:STRIPE_API_KEY
     }
