@@ -51,6 +51,8 @@ export default function Games() {
     timer.current = setTimeout(() => url.set({ search: value.trim() }), 300)
   }
 
+  // The price fields keep their own text, so they are emptied by hand when the filters are cleared.
+  const fields = useRef<HTMLDivElement>(null)
   const hasFilters = !!(filters.search || filters.genreId || filters.publisherId || filters.minPrice !== undefined || filters.maxPrice !== undefined)
 
   return (
@@ -96,7 +98,7 @@ export default function Games() {
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div ref={fields} className="flex flex-wrap items-center gap-3">
           <label className="w-[calc(50%-0.375rem)] sm:w-52">
             <span className="sr-only">Genre</span>
             <select className="field" value={url.get('genreId')} onChange={(e) => url.set({ genreId: e.target.value })}>
@@ -150,6 +152,7 @@ export default function Games() {
               className="press inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:text-ink"
               onClick={() => {
                 setQuery('')
+                fields.current?.querySelectorAll('input').forEach((input) => (input.value = ''))
                 url.set({ search: '', genreId: '', publisherId: '', minPrice: '', maxPrice: '' })
               }}
             >
