@@ -8,6 +8,7 @@ const (
 	EventIgnored EventType = iota
 	EventPaid
 	EventFailed
+	EventRefundFailed
 )
 
 type Payments interface {
@@ -36,8 +37,10 @@ type CheckoutSession struct {
 }
 
 type PaymentEvent struct {
-	Type      EventType
-	SessionID string
+	Type            EventType
+	SessionID       string
+	RefundID        string
+	RefundRequestID uint
 }
 
 type PaidSession struct {

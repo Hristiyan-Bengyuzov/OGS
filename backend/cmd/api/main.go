@@ -112,6 +112,7 @@ func run() error {
 	publishers := publisherrepo.NewPostgres(db)
 	publicFiles := objectstore.NewPublicBucket(minioClient, cfg.Storage)
 	privateFiles := objectstore.NewPrivateBucket(minioClient, cfg.Storage)
+	refunds := refund.NewService(refundrepo.NewPostgres(db), payments, judge, events)
 	router := httpserver.NewRouter(cfg.HTTP.TrustedProxies, auth.Authenticate(tokens, users), httpserver.Handlers{
 		Health:     httpserver.NewHealth(sqlDB),
 		Dashboard:  dashboard.NewHandler(events),
@@ -119,9 +120,9 @@ func run() error {
 		Publishers: publisher.NewHandler(publisher.NewService(publishers)),
 		Guides:     guide.NewHandler(guide.NewService(guiderepo.NewPostgres(db), games, publicFiles, sharelink.New())),
 		Games:      game.NewHandler(game.NewService(games, publishers, genres, judge, publicFiles, privateFiles)),
-		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payments, cfg.VATRate)),
+		Orders:     order.NewHandler(order.NewService(orderrepo.NewPostgres(db), userRepo, payments, refunds, cfg.VATRate)),
 		Receipts:   receipt.NewHandler(receipt.NewService(receiptrepo.NewPostgres(db))),
-		Refunds:    refund.NewHandler(refund.NewService(refundrepo.NewPostgres(db), payments, judge, events)),
+		Refunds:    refund.NewHandler(refunds),
 		Reviews:    review.NewHandler(review.NewService(reviewrepo.NewPostgres(db), games, judge, events)),
 		Library:    library.NewHandler(library.NewService(libraryrepo.NewPostgres(db), publicFiles, privateFiles)),
 		Users:      user.NewHandler(users),
