@@ -227,7 +227,7 @@
         },
         "/games": {
             "get": {
-                "description": "Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. averageRating (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that are not hidden; the averages are null when there is nothing to average, and games without reviews sort as rating 0. Sorted by title by default.",
+                "description": "Returns a page of games with their publisher and genres. The search matches any part of the title, ignoring case. Prices are in cents. releasedFrom and releasedTo are both inclusive; releasedTo must not be before releasedFrom. averageRating (1 to 5), averageSentiment (0 to 4) and reviewCount cover the reviews that are not hidden; the averages are null when there is nothing to average, games without reviews sort as rating 0, and games without a sentiment sort below the most negative one. Sorted by title by default.",
                 "produces": [
                     "application/json"
                 ],
@@ -271,6 +271,20 @@
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Released on or after this date (YYYY-MM-DD)",
+                        "name": "releasedFrom",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Released on or before this date (YYYY-MM-DD)",
+                        "name": "releasedTo",
+                        "in": "query"
+                    },
+                    {
                         "maximum": 100,
                         "minimum": 1,
                         "type": "integer",
@@ -293,6 +307,7 @@
                             "title",
                             "price",
                             "rating",
+                            "sentiment",
                             "releaseDate",
                             "createdAt",
                             "updatedAt"
@@ -3003,6 +3018,7 @@
                             "title",
                             "price",
                             "rating",
+                            "sentiment",
                             "releaseDate",
                             "createdAt",
                             "updatedAt"
