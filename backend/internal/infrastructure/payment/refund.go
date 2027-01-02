@@ -2,11 +2,13 @@ package payment
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
 
+	"ogs/internal/order"
 	"ogs/internal/refund"
 
 	"github.com/stripe/stripe-go/v87"
@@ -72,6 +74,21 @@ func (s *Stripe) findRefund(ctx context.Context, p refund.Payout) (id string, fa
 		failed++
 	}
 	return "", failed, nil
+}
+
+func refundFailed(event stripe.Event) (order.PaymentEvent, error) {
+	if event.Data == nil {
+		return order.PaymentEvent{}, fmt.Errorf("stripe event %s has no data", event.ID)
+	}
+	var rf stripe.Refund
+	if err := json.Unmarshal(event.Data.Raw, &rf); err != nil {
+		return order.PaymentEvent{}, fmt.Errorf("decode refund of stripe event %s: %w", event.ID, err)
+	}
+	id, err := strconv.ParseUint(rf.Metadata[refundRequestKey], 10, 0)
+	if err != nil {
+		id = 0
+	}
+	return order.PaymentEvent{Type: order.EventRefundFailed, RefundID: rf.ID, RefundRequestID: uint(id)}, nil
 }
 
 func isFailed(rf *stripe.Refund) bool {

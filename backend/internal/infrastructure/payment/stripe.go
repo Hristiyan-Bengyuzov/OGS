@@ -92,6 +92,8 @@ func (s *Stripe) ParseEvent(payload []byte, signature string) (order.PaymentEven
 		eventType = order.EventPaid
 	case stripe.EventTypeCheckoutSessionExpired, stripe.EventTypeCheckoutSessionAsyncPaymentFailed:
 		eventType = order.EventFailed
+	case stripe.EventTypeRefundFailed:
+		return refundFailed(event)
 	default:
 		return order.PaymentEvent{Type: order.EventIgnored}, nil
 	}
