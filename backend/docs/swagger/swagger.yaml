@@ -1049,6 +1049,9 @@ definitions:
       downloadCount:
         example: 1
         type: integer
+      failedRefunds:
+        example: 0
+        type: integer
       paidAt:
         example: "2026-11-01T12:00:00Z"
         type: string
@@ -1139,6 +1142,7 @@ definitions:
         - pending
         - approved
         - rejected
+        - failed
         example: pending
         type: string
       updatedAt:
@@ -1462,7 +1466,8 @@ paths:
         review.moderated (an administrator approved or hid a review; ModerationReviewResponse),
         refund.requested (a new refund request with its automatic decision, approved
         or pending; RefundResponse), refund.decided (an administrator approved or
-        rejected a refund request; RefundResponse), stats (DashboardStatsResponse).
+        rejected a refund request; RefundResponse), refund.failed (the bank returned
+        the money of an approved refund; RefundResponse), stats (DashboardStatsResponse).
         automaticShare and changedShare are 0 to 1 and null when there is nothing
         to divide by. A comment line is sent every 25 seconds to keep the connection
         open. Events are not stored: after reconnecting, load the queues again with
@@ -3687,7 +3692,10 @@ paths:
     get:
       description: Customers get their own refund requests; the userId filter is ignored
         for them. Administrators get all of them, with the AI result in analysis.
-        customer is null in lists. Sorted by creation time, oldest first, by default.
+        customer is null in lists. failed means that the refund was approved but the
+        bank returned the money, so it has to be paid back another way; the game stays
+        removed and the receipt stays valid. Sorted by creation time, oldest first,
+        by default.
       parameters:
       - description: Only requests of this user (administrators only)
         in: query
@@ -3699,6 +3707,7 @@ paths:
         - pending
         - approved
         - rejected
+        - failed
         in: query
         name: status
         type: string
@@ -4048,8 +4057,9 @@ paths:
       description: Called by Stripe only, never by clients. The Stripe-Signature header
         is verified against the raw body. A paid Checkout Session marks the order
         paid, adds the games to the customer's library and issues the purchase receipt;
-        an expired or failed one cancels the order. Repeated events are ignored. Errors
-        other than a bad signature return 500, so Stripe retries the event.
+        an expired or failed one cancels the order. A failed refund marks its refund
+        request as failed. Repeated events are ignored. Errors other than a bad signature
+        return 500, so Stripe retries the event.
       parameters:
       - description: Signature computed by Stripe
         in: header
