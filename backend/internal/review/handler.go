@@ -44,7 +44,7 @@ func (h *Handler) ModerationRoutes() chi.Router {
 }
 
 // @Summary      List reviews of a game
-// @Description  Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out. Administrators get the real status, authors always get published on their own review, and it is null for everyone else. Sorted by creation time, oldest first, by default.
+// @Description  Returns a page of the game's visible reviews with the average rating (1 to 5) and the average sentiment (0 very negative to 4 very positive) of all of them. The averages are null when there is nothing to average. Hidden reviews are left out, except that an author still gets their own. Administrators get the real status, authors always get published on their own review, and it is null for everyone else. Sorted by creation time, oldest first, by default.
 // @Tags         reviews
 // @Produce      json
 // @Param        gameId   path      int     true   "Game ID"
@@ -69,12 +69,12 @@ func (h *Handler) listByGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reviews, err := h.service.ListByGame(r.Context(), gameID, opts)
+	viewer, _ := auth.FromContext(r.Context())
+	reviews, err := h.service.ListByGame(r.Context(), viewer, gameID, opts)
 	if err != nil {
 		httpx.Error(w, r, err)
 		return
 	}
-	viewer, _ := auth.FromContext(r.Context())
 	httpx.JSON(w, http.StatusOK, toListResponse(reviews, opts, viewer))
 }
 

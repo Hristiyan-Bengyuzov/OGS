@@ -52,8 +52,8 @@ func NewPostgres(db *gorm.DB) *Postgres {
 	}
 }
 
-func (r *Postgres) ListVisible(ctx context.Context, gameID uint, opts crud.ListOptions) (crud.Page[review.Review], error) {
-	page, err := r.GormRepository.ListFiltered(ctx, opts, visible(gameID))
+func (r *Postgres) ListVisible(ctx context.Context, gameID, viewerID uint, opts crud.ListOptions) (crud.Page[review.Review], error) {
+	page, err := r.GormRepository.ListFiltered(ctx, opts, visible(gameID, viewerID))
 	if err != nil {
 		return crud.Page[review.Review]{}, err
 	}
@@ -63,9 +63,9 @@ func (r *Postgres) ListVisible(ctx context.Context, gameID uint, opts crud.ListO
 	return page, nil
 }
 
-func (r *Postgres) Summarize(ctx context.Context, gameID uint) (review.Summary, error) {
+func (r *Postgres) Summarize(ctx context.Context, gameID, viewerID uint) (review.Summary, error) {
 	var s review.Summary
-	err := r.db.WithContext(ctx).Model(&review.Review{}).Scopes(visible(gameID)).
+	err := r.db.WithContext(ctx).Model(&review.Review{}).Scopes(visible(gameID, viewerID)).
 		Select("round(avg(rating), 2) AS average_rating, round(avg(ai_sentiment_score), 2) AS average_sentiment").
 		Scan(&s).Error
 	if err != nil {
@@ -203,9 +203,9 @@ func (r *Postgres) loadAuthors(ctx context.Context, reviews []review.Review) err
 	return nil
 }
 
-func visible(gameID uint) func(*gorm.DB) *gorm.DB {
+func visible(gameID, viewerID uint) func(*gorm.DB) *gorm.DB {
 	return func(tx *gorm.DB) *gorm.DB {
-		return tx.Where("game_id = ? AND status <> ?", gameID, review.StatusHidden)
+		return tx.Where("game_id = ? AND (status <> ? OR user_id = ?)", gameID, review.StatusHidden, viewerID)
 	}
 }
 

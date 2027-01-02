@@ -19,8 +19,8 @@ type QueueFilter struct {
 }
 
 type Repository interface {
-	ListVisible(ctx context.Context, gameID uint, opts crud.ListOptions) (crud.Page[Review], error)
-	Summarize(ctx context.Context, gameID uint) (Summary, error)
+	ListVisible(ctx context.Context, gameID, viewerID uint, opts crud.ListOptions) (crud.Page[Review], error)
+	Summarize(ctx context.Context, gameID, viewerID uint) (Summary, error)
 	GetByID(ctx context.Context, id uint) (*Review, error)
 	OwnsGame(ctx context.Context, userID, gameID uint) (bool, error)
 	HasReviewed(ctx context.Context, userID, gameID uint) (bool, error)

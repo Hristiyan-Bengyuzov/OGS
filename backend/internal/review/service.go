@@ -73,15 +73,15 @@ func NewService(repo Repository, games Games, judge ai.Judge, events Events) *Se
 	return &Service{repo: repo, games: games, judge: judge, events: events}
 }
 
-func (s *Service) ListByGame(ctx context.Context, gameID uint, opts crud.ListOptions) (*GameReviews, error) {
+func (s *Service) ListByGame(ctx context.Context, viewer auth.Identity, gameID uint, opts crud.ListOptions) (*GameReviews, error) {
 	if _, err := s.games.GetByID(ctx, gameID); err != nil {
 		return nil, err
 	}
-	page, err := s.repo.ListVisible(ctx, gameID, opts)
+	page, err := s.repo.ListVisible(ctx, gameID, viewer.UserID, opts)
 	if err != nil {
 		return nil, err
 	}
-	summary, err := s.repo.Summarize(ctx, gameID)
+	summary, err := s.repo.Summarize(ctx, gameID, viewer.UserID)
 	if err != nil {
 		return nil, err
 	}
