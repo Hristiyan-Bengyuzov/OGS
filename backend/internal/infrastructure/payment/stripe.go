@@ -53,6 +53,7 @@ func (s *Stripe) CreateCheckout(ctx context.Context, req order.CheckoutRequest) 
 		SuccessURL:               stripe.String(s.cfg.SuccessURL),
 		CancelURL:                stripe.String(s.cfg.CancelURL),
 		ExpiresAt:                stripe.Int64(time.Now().Add(checkoutTTL).Unix()),
+		AdaptivePricing:          &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(false)},
 	}
 	params.AddMetadata("order_id", orderID)
 	for _, line := range req.Lines {
