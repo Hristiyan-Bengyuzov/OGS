@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { Order, OrderItem, OrderStatus, Refund, RefundReason } from '@/api/types'
 import { Button } from '@/components/Button'
+import { CustomerFilter } from '@/components/CustomerFilter'
 import { Page } from '@/components/Layout'
 import { Pagination } from '@/components/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '@/components/States'
@@ -33,10 +34,13 @@ const refundLabel: Record<Refund['status'], string> = {
 }
 
 export default function Orders() {
-  const url = useUrlState<'status' | 'offset'>()
+  const url = useUrlState<'status' | 'userId' | 'offset'>()
   const { isAdmin } = useAuth()
   const status = (url.get('status') || undefined) as OrderStatus | undefined
-  const orders = useOrders({ orderBy: 'createdAt', order: 'desc', status, limit: LIMIT, offset: url.num('offset') ?? 0 })
+  // The API refuses ids that cannot exist, and the URL can be edited by hand.
+  const customer = url.num('userId') ?? 0
+  const userId = isAdmin && Number.isSafeInteger(customer) && customer > 0 ? customer : undefined
+  const orders = useOrders({ orderBy: 'createdAt', order: 'desc', status, userId, limit: LIMIT, offset: url.num('offset') ?? 0 })
   // One request per item at most, so every refund of the customer fits in one page.
   const refunds = useRefunds({ limit: 100 })
   const refundByItem = new Map(refunds.data?.items.map((r) => [r.orderItemId, r]))
@@ -58,6 +62,12 @@ export default function Orders() {
         </label>
       </div>
 
+      {isAdmin && (
+        <div className="mb-6 flex">
+          <CustomerFilter userId={userId} onChange={(id) => url.set({ userId: id })} />
+        </div>
+      )}
+
       {orders.isError ? (
         <ErrorState error={orders.error} retry={() => orders.refetch()} />
       ) : !orders.data ? (
@@ -66,7 +76,7 @@ export default function Orders() {
           <Skeleton className="h-40" />
         </div>
       ) : orders.data.items.length === 0 ? (
-        <EmptyState title={status ? `No ${status} orders.` : 'No orders yet.'}>
+        <EmptyState title={userId ? 'No orders match these filters.' : status ? `No ${status} orders.` : 'No orders yet.'}>
           <Link to="/games" className="underline underline-offset-4 hover:text-ink">
             Browse games
           </Link>
@@ -98,11 +108,9 @@ function OrderCard({
   refundByItem: Map<number, Refund>
   now: number
 }) {
-  const refundable =
-    !admin &&
-    order.status === 'paid' &&
-    !!order.paidAt &&
-    now - new Date(order.paidAt).getTime() < REFUND_DAYS * 24 * 60 * 60 * 1000
+  const refundable = !admin && order.status === 'paid'
+  // Later requests are allowed too, but a person decides them.
+  const late = !!order.paidAt && now - new Date(order.paidAt).getTime() > REFUND_DAYS * 24 * 60 * 60 * 1000
 
   return (
     <li className="rounded-[var(--radius-card)] border border-line bg-raised">
@@ -126,7 +134,8 @@ function OrderCard({
             item={item}
             currency={order.currency}
             refund={refundByItem.get(item.id)}
-            refundable={refundable}
+            refundable={refundable && item.price > 0}
+            late={late}
           />
         ))}
       </ul>
@@ -143,7 +152,19 @@ function OrderCard({
   )
 }
 
-function OrderLine({ item, currency, refund, refundable }: { item: OrderItem; currency: string; refund?: Refund; refundable: boolean }) {
+function OrderLine({
+  item,
+  currency,
+  refund,
+  refundable,
+  late,
+}: {
+  item: OrderItem
+  currency: string
+  refund?: Refund
+  refundable: boolean
+  late: boolean
+}) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -166,12 +187,12 @@ function OrderLine({ item, currency, refund, refundable }: { item: OrderItem; cu
           <span className="tabular text-ink-2">{money(item.price, currency)}</span>
         </div>
       </div>
-      {open && !refund && <RefundForm itemId={item.id} title={item.gameTitle} onClose={() => setOpen(false)} />}
+      {open && !refund && <RefundForm itemId={item.id} title={item.gameTitle} late={late} onClose={() => setOpen(false)} />}
     </li>
   )
 }
 
-function RefundForm({ itemId, title, onClose }: { itemId: number; title: string; onClose: () => void }) {
+function RefundForm({ itemId, title, late, onClose }: { itemId: number; title: string; late: boolean; onClose: () => void }) {
   const request = useRequestRefund()
   const [reason, setReason] = useState<RefundReason>('technical_problem')
   const [description, setDescription] = useState('')
@@ -184,8 +205,11 @@ function RefundForm({ itemId, title, onClose }: { itemId: number; title: string;
   return (
     <form onSubmit={submit} className="flex animate-enter flex-col gap-3 rounded-[var(--radius-control)] border border-line bg-ground p-4">
       <p className="text-sm text-ink-2">
-        Refund for <span className="font-medium text-ink">{title}</span>. If you never downloaded it, the refund is
-        immediate; otherwise it may go to a person for review. An approved refund removes the game from your library.
+        Refund for <span className="font-medium text-ink">{title}</span>.{' '}
+        {late
+          ? `You bought it more than ${REFUND_DAYS} days ago, so a person reviews the request.`
+          : 'If you never downloaded it, the refund is immediate; otherwise it may go to a person for review.'}{' '}
+        An approved refund removes the game from your library.
       </p>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-ink-2">Reason</span>
