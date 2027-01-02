@@ -88,6 +88,8 @@ function describe(a: DashboardActivity) {
         : `A refund for ${a.data.game.title} was requested and needs a decision`
     case 'refund.decided':
       return `A refund for ${a.data.game.title} was ${a.data.status} by an administrator`
+    case 'refund.failed':
+      return `A refund for ${a.data.game.title} failed: the bank returned the money`
   }
 }
 

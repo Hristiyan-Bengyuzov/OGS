@@ -18,6 +18,13 @@ const reasonLabel: Record<RefundReason, string> = {
   other: 'Something else',
 }
 
+const statusBadge: Record<RefundStatus, { label: string; tone?: 'tone' | 'warn' }> = {
+  pending: { label: 'Waiting', tone: 'warn' },
+  approved: { label: 'Approved', tone: 'tone' },
+  rejected: { label: 'Rejected' },
+  failed: { label: 'Failed', tone: 'warn' },
+}
+
 const decidedBy: Record<DecisionSource, string> = {
   policy: 'automatically: never downloaded, within 14 days',
   ai: 'automatically after the Jev check',
@@ -47,6 +54,7 @@ export default function Refunds() {
               <option value="pending">Waiting for a decision</option>
               <option value="approved">Approved</option>
               <option value="rejected">Rejected</option>
+              <option value="failed">Failed</option>
               <option value="all">Every status</option>
             </select>
           </label>
@@ -101,9 +109,7 @@ function RefundCard({ refund }: { refund: Refund }) {
           <Link to={`/games/${refund.game.id}`} className="font-medium hover:underline">
             {refund.game.title}
           </Link>
-          <Badge tone={refund.status === 'pending' ? 'warn' : refund.status === 'approved' ? 'tone' : 'neutral'}>
-            {refund.status === 'pending' ? 'Waiting' : refund.status === 'approved' ? 'Approved' : 'Rejected'}
-          </Badge>
+          <Badge tone={statusBadge[refund.status].tone}>{statusBadge[refund.status].label}</Badge>
           <span className="text-sm text-ink-3">
             Order {refund.orderId} · {dateTime(refund.createdAt)}
           </span>
@@ -133,6 +139,7 @@ function RefundCard({ refund }: { refund: Refund }) {
               <Fact label="Downloads">{customer.downloadCount === 0 ? 'Never downloaded' : plural(customer.downloadCount, 'download')}</Fact>
               <Fact label="All refunds">
                 {customer.approvedRefunds} approved, {customer.rejectedRefunds} rejected, {customer.pendingRefunds} waiting
+                {customer.failedRefunds > 0 && `, ${customer.failedRefunds} failed`}
               </Fact>
             </>
           )}
@@ -177,8 +184,14 @@ function RefundCard({ refund }: { refund: Refund }) {
           </>
         ) : (
           <p className="text-ink-3">
-            {refund.status === 'approved' ? 'Approved' : 'Rejected'} {refund.decisionSource && decidedBy[refund.decisionSource]}
+            {refund.status === 'rejected' ? 'Rejected' : 'Approved'} {refund.decisionSource && decidedBy[refund.decisionSource]}
             {refund.decidedAt && `, ${dateTime(refund.decidedAt)}`}
+          </p>
+        )}
+        {refund.status === 'failed' && (
+          <p className="text-danger">
+            The bank returned the money, so the customer did not get it. Pay {amount} back another way. The Stripe dashboard
+            shows why it failed.
           </p>
         )}
       </footer>
