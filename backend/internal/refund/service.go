@@ -30,6 +30,7 @@ const (
 
 	EventRequested = "refund.requested"
 	EventDecided   = "refund.decided"
+	EventFailed    = "refund.failed"
 )
 
 var questions = ai.Questions{
@@ -229,6 +230,29 @@ func (s *Service) Decide(ctx context.Context, actor auth.Identity, id uint, req 
 	}
 	s.events.Publish(ctx, EventDecided, toDetailsResponse(d, administratorView))
 	return d, nil
+}
+
+func (s *Service) MarkFailed(ctx context.Context, id uint, stripeRefundID string) error {
+	changed, err := s.repo.MarkFailed(ctx, id, stripeRefundID)
+	if errors.Is(err, ErrNotFound) {
+		slog.WarnContext(ctx, "stripe webhook for an unknown refund", "request", id, "stripeRefund", stripeRefundID)
+		return nil
+	}
+	if err != nil || !changed {
+		return err
+	}
+	slog.WarnContext(ctx, "the bank returned a refund, pay the customer back another way", "request", id, "stripeRefund", stripeRefundID)
+	ctx = context.WithoutCancel(ctx)
+	d, err := s.load(ctx, id)
+	if err != nil {
+		return err
+	}
+	d, err = s.withCustomer(ctx, d)
+	if err != nil {
+		return err
+	}
+	s.events.Publish(ctx, EventFailed, toDetailsResponse(d, administratorView))
+	return nil
 }
 
 func (s *Service) approve(ctx context.Context, d *Details, a Approval) error {

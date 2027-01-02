@@ -14,6 +14,7 @@ const (
 	StatusPending  Status = "pending"
 	StatusApproved Status = "approved"
 	StatusRejected Status = "rejected"
+	StatusFailed   Status = "failed"
 )
 
 type Reason string
