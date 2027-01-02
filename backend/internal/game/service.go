@@ -93,12 +93,25 @@ func (s *Service) List(ctx context.Context, filter dto.GameFilter, opts crud.Lis
 	if filter.MinPrice != nil && filter.MaxPrice != nil && *filter.MinPrice > *filter.MaxPrice {
 		return crud.Page[Game]{}, apperr.Validation(map[string]string{"maxPrice": "must be greater than or equal to minPrice"})
 	}
+	from, err := parseDate(filter.ReleasedFrom)
+	if err != nil {
+		return crud.Page[Game]{}, err
+	}
+	to, err := parseDate(filter.ReleasedTo)
+	if err != nil {
+		return crud.Page[Game]{}, err
+	}
+	if from != nil && to != nil && from.After(*to) {
+		return crud.Page[Game]{}, apperr.Validation(map[string]string{"releasedTo": "must be on or after releasedFrom"})
+	}
 	return s.repo.ListFiltered(ctx, Filter{
-		Search:      filter.Search,
-		PublisherID: filter.PublisherID,
-		GenreID:     filter.GenreID,
-		MinPrice:    filter.MinPrice,
-		MaxPrice:    filter.MaxPrice,
+		Search:       filter.Search,
+		PublisherID:  filter.PublisherID,
+		GenreID:      filter.GenreID,
+		MinPrice:     filter.MinPrice,
+		MaxPrice:     filter.MaxPrice,
+		ReleasedFrom: from,
+		ReleasedTo:   to,
 	}, opts)
 }
 
@@ -308,6 +321,17 @@ func deleteObject(ctx context.Context, store storage.Store, key string) {
 	if err := store.Delete(context.WithoutCancel(ctx), key); err != nil {
 		slog.WarnContext(ctx, "delete stored object", "key", key, "error", err)
 	}
+}
+
+func parseDate(value string) (*time.Time, error) {
+	if value == "" {
+		return nil, nil
+	}
+	t, err := time.Parse(dateLayout, value)
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
 }
 
 func genreQuestion(id uint) string {

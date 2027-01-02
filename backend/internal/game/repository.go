@@ -2,17 +2,20 @@ package game
 
 import (
 	"context"
+	"time"
 
 	"ogs/internal/genre"
 	"ogs/internal/platform/crud"
 )
 
 type Filter struct {
-	Search      string
-	PublisherID *uint
-	GenreID     *uint
-	MinPrice    *int64
-	MaxPrice    *int64
+	Search       string
+	PublisherID  *uint
+	GenreID      *uint
+	MinPrice     *int64
+	MaxPrice     *int64
+	ReleasedFrom *time.Time
+	ReleasedTo   *time.Time
 }
 
 type Repository interface {

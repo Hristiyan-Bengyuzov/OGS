@@ -76,6 +76,12 @@ func (r *Postgres) ListFiltered(ctx context.Context, filter game.Filter, opts cr
 		if filter.MaxPrice != nil {
 			tx = tx.Where("price <= ?", *filter.MaxPrice)
 		}
+		if filter.ReleasedFrom != nil {
+			tx = tx.Where("release_date >= ?", *filter.ReleasedFrom)
+		}
+		if filter.ReleasedTo != nil {
+			tx = tx.Where("release_date <= ?", *filter.ReleasedTo)
+		}
 		return tx
 	})
 	if err != nil {
