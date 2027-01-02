@@ -140,6 +140,7 @@ function Paid() {
   }, [order?.status, queryClient])
 
   const paid = order?.status === 'paid'
+  const receiptId = paid ? order.receiptIds[0] : undefined
   return (
     <Page narrow>
       <div className="flex animate-enter flex-col items-start gap-5">
@@ -147,13 +148,18 @@ function Paid() {
         <h1 className="text-4xl font-bold sm:text-5xl">{paid ? 'Thanks, the games are yours.' : 'Payment received.'}</h1>
         <p className="text-lg text-ink-2" aria-live="polite">
           {paid && order
-            ? `${plural(order.items.length, 'game')} added to your library. The receipt is in your account.`
+            ? `${plural(order.items.length, 'game')} added to your library, and your receipt is ready.`
             : 'Stripe is confirming the payment. Your games appear in the library as soon as it does, usually within a few seconds.'}
         </p>
         <div className="flex flex-wrap gap-3">
           <ButtonLink to="/library" size="lg">
             Go to library <ArrowRight className="size-4" />
           </ButtonLink>
+          {receiptId && (
+            <ButtonLink to={`/receipts/${receiptId}`} size="lg" variant="secondary">
+              View receipt
+            </ButtonLink>
+          )}
           <ButtonLink to="/orders" size="lg" variant="secondary">
             View orders
           </ButtonLink>
