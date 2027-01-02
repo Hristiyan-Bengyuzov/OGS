@@ -41,6 +41,11 @@ func toListResponse(reviews *GameReviews, opts crud.ListOptions, viewer auth.Ide
 	for i := range reviews.Page.Items {
 		items[i] = toResponse(&reviews.Page.Items[i], viewer)
 	}
+	var mine *dto.ReviewResponse
+	if reviews.Mine != nil {
+		m := toResponse(reviews.Mine, viewer)
+		mine = &m
+	}
 	return dto.ReviewListResponse{
 		Items:            items,
 		Total:            reviews.Page.Total,
@@ -48,6 +53,7 @@ func toListResponse(reviews *GameReviews, opts crud.ListOptions, viewer auth.Ide
 		Offset:           opts.Offset,
 		AverageRating:    reviews.Summary.AverageRating,
 		AverageSentiment: reviews.Summary.AverageSentiment,
+		MyReview:         mine,
 	}
 }
 

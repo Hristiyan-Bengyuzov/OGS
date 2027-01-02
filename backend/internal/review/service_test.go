@@ -8,6 +8,7 @@ import (
 	"ogs/internal/ai"
 	"ogs/internal/game"
 	"ogs/internal/platform/auth"
+	"ogs/internal/platform/crud"
 	"ogs/internal/review/dto"
 	"ogs/internal/user"
 )
@@ -24,6 +25,21 @@ func (f *fakeRepository) OwnsGame(context.Context, uint, uint) (bool, error) { r
 
 func (f *fakeRepository) HasReviewed(context.Context, uint, uint) (bool, error) {
 	return f.reviewed, nil
+}
+
+func (f *fakeRepository) ListVisible(context.Context, uint, uint, crud.ListOptions) (crud.Page[Review], error) {
+	return crud.Page[Review]{}, nil
+}
+
+func (f *fakeRepository) Summarize(context.Context, uint, uint) (Summary, error) {
+	return Summary{}, nil
+}
+
+func (f *fakeRepository) GetByAuthor(_ context.Context, userID, _ uint) (*Review, error) {
+	if f.saved == nil || f.saved.UserID != userID {
+		return nil, ErrNotFound
+	}
+	return f.saved, nil
 }
 
 func (f *fakeRepository) Create(_ context.Context, rv *Review) error {
@@ -106,6 +122,33 @@ func TestHiddenReviewsAreOnlyShownToTheirAuthor(t *testing.T) {
 	}
 	if _, err := service.GetByID(t.Context(), stranger, 1); !errors.Is(err, ErrNotFound) {
 		t.Errorf("a stranger got error %v, want ErrNotFound", err)
+	}
+}
+
+func TestListCarriesTheViewersOwnReview(t *testing.T) {
+	repo := &fakeRepository{saved: &Review{ID: 1, UserID: author.UserID, Status: StatusHidden}}
+	service := NewService(repo, fakeGames{}, fakeJudge{}, &fakeEvents{})
+	for name, tc := range map[string]struct {
+		viewer auth.Identity
+		want   bool
+	}{
+		"author":    {author, true},
+		"stranger":  {stranger, false},
+		"anonymous": {auth.Identity{}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			reviews, err := service.ListByGame(t.Context(), tc.viewer, 1, crud.ListOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			mine := toListResponse(reviews, crud.ListOptions{}, tc.viewer).MyReview
+			if (mine != nil) != tc.want {
+				t.Fatalf("got myReview %v", mine)
+			}
+			if mine != nil && *mine.Status != string(StatusPublished) {
+				t.Errorf("the author got status %q", *mine.Status)
+			}
+		})
 	}
 }
 

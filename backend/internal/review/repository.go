@@ -22,6 +22,7 @@ type Repository interface {
 	ListVisible(ctx context.Context, gameID, viewerID uint, opts crud.ListOptions) (crud.Page[Review], error)
 	Summarize(ctx context.Context, gameID, viewerID uint) (Summary, error)
 	GetByID(ctx context.Context, id uint) (*Review, error)
+	GetByAuthor(ctx context.Context, userID, gameID uint) (*Review, error)
 	OwnsGame(ctx context.Context, userID, gameID uint) (bool, error)
 	HasReviewed(ctx context.Context, userID, gameID uint) (bool, error)
 	Create(ctx context.Context, rv *Review) error

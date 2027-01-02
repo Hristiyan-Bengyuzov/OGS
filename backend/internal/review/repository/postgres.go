@@ -86,6 +86,18 @@ func (r *Postgres) GetByID(ctx context.Context, id uint) (*review.Review, error)
 	return &rv, nil
 }
 
+func (r *Postgres) GetByAuthor(ctx context.Context, userID, gameID uint) (*review.Review, error) {
+	var rv review.Review
+	err := r.db.WithContext(ctx).Preload("User").Where("user_id = ? AND game_id = ?", userID, gameID).First(&rv).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, review.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get review of game %d by user %d: %w", gameID, userID, err)
+	}
+	return &rv, nil
+}
+
 func (r *Postgres) OwnsGame(ctx context.Context, userID, gameID uint) (bool, error) {
 	var n int64
 	err := r.db.WithContext(ctx).Model(&library.LibraryEntry{}).
