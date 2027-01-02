@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { Order, OrderItem, OrderStatus, Refund, RefundReason } from '@/api/types'
 import { Button } from '@/components/Button'
+import { CustomerFilter } from '@/components/CustomerFilter'
 import { Page } from '@/components/Layout'
 import { Pagination } from '@/components/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '@/components/States'
@@ -33,10 +34,13 @@ const refundLabel: Record<Refund['status'], string> = {
 }
 
 export default function Orders() {
-  const url = useUrlState<'status' | 'offset'>()
+  const url = useUrlState<'status' | 'userId' | 'offset'>()
   const { isAdmin } = useAuth()
   const status = (url.get('status') || undefined) as OrderStatus | undefined
-  const orders = useOrders({ orderBy: 'createdAt', order: 'desc', status, limit: LIMIT, offset: url.num('offset') ?? 0 })
+  // The API refuses ids that cannot exist, and the URL can be edited by hand.
+  const customer = url.num('userId') ?? 0
+  const userId = isAdmin && Number.isSafeInteger(customer) && customer > 0 ? customer : undefined
+  const orders = useOrders({ orderBy: 'createdAt', order: 'desc', status, userId, limit: LIMIT, offset: url.num('offset') ?? 0 })
   // One request per item at most, so every refund of the customer fits in one page.
   const refunds = useRefunds({ limit: 100 })
   const refundByItem = new Map(refunds.data?.items.map((r) => [r.orderItemId, r]))
@@ -58,6 +62,12 @@ export default function Orders() {
         </label>
       </div>
 
+      {isAdmin && (
+        <div className="mb-6 flex">
+          <CustomerFilter userId={userId} onChange={(id) => url.set({ userId: id })} />
+        </div>
+      )}
+
       {orders.isError ? (
         <ErrorState error={orders.error} retry={() => orders.refetch()} />
       ) : !orders.data ? (
@@ -66,7 +76,7 @@ export default function Orders() {
           <Skeleton className="h-40" />
         </div>
       ) : orders.data.items.length === 0 ? (
-        <EmptyState title={status ? `No ${status} orders.` : 'No orders yet.'}>
+        <EmptyState title={userId ? 'No orders match these filters.' : status ? `No ${status} orders.` : 'No orders yet.'}>
           <Link to="/games" className="underline underline-offset-4 hover:text-ink">
             Browse games
           </Link>
