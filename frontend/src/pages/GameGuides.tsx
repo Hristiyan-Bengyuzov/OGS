@@ -1,8 +1,7 @@
-import { ArrowLeft, Eye, ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { ArrowLeft, Eye, Pencil, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Link, useParams } from 'react-router'
 import { guideCategories, type GuideCategory, type GuideFilters } from '@/api/types'
-import { Button } from '@/components/Button'
+import { ButtonLink } from '@/components/Button'
 import { Page } from '@/components/Layout'
 import { Pagination } from '@/components/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '@/components/States'
@@ -11,7 +10,6 @@ import { date, plural } from '@/lib/format'
 import { useUrlState } from '@/lib/useUrlState'
 import { useOwnedGameIds } from '@/queries/account'
 import { useGame, useGuides } from '@/queries/catalog'
-import { useCreateGuide } from '@/queries/guides'
 
 const LIMIT = 20
 const sorts = [
@@ -44,10 +42,15 @@ export default function GameGuides() {
       </Link>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-4xl font-bold sm:text-5xl">Guides</h1>
-        {guides.data && <p className="tabular text-sm text-ink-3">{plural(guides.data.total, 'guide')}</p>}
+        <div className="flex items-center gap-4">
+          {guides.data && <p className="tabular text-sm text-ink-3">{plural(guides.data.total, 'guide')}</p>}
+          {canWrite && (
+            <ButtonLink to={`/games/${gameId}/guides/new`}>
+              <Pencil className="size-4" /> Write a guide
+            </ButtonLink>
+          )}
+        </div>
       </div>
-
-      {canWrite && <NewGuide gameId={gameId} />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:flex">
         <label className="sm:w-52">
@@ -86,7 +89,7 @@ export default function GameGuides() {
         <Skeleton className="h-64" />
       ) : guides.data.items.length === 0 ? (
         <EmptyState title="No guides here yet.">
-          {canWrite ? 'You own this game, so you can write the first one above.' : 'Owners of the game can write one.'}
+          {canWrite ? 'You own this game, so you can write the first one.' : 'Owners of the game can write one.'}
         </EmptyState>
       ) : (
         <>
@@ -122,50 +125,5 @@ export default function GameGuides() {
         </>
       )}
     </Page>
-  )
-}
-
-function NewGuide({ gameId }: { gameId: number }) {
-  const create = useCreateGuide(gameId)
-  const navigate = useNavigate()
-  const [title, setTitle] = useState('')
-  const [category, setCategory] = useState<GuideCategory>('walkthrough')
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    create.mutate({ title: title.trim(), category }, { onSuccess: (g) => navigate(`/guides/${g.id}/edit`) })
-  }
-
-  return (
-    <form onSubmit={submit} className="mb-8 flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-raised p-5">
-      <p className="font-medium">Write a guide</p>
-      <div className="grid gap-3 sm:grid-cols-[1fr_12rem_auto]">
-        <input
-          className="field"
-          required
-          maxLength={150}
-          placeholder="Title, for example: All twelve hidden shrines"
-          aria-label="Guide title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <select
-          className="field capitalize"
-          aria-label="Category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value as GuideCategory)}
-        >
-          {guideCategories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" loading={create.isPending}>
-          Start writing
-        </Button>
-      </div>
-      {create.isError && <p className="text-sm text-danger">{create.error.message}</p>}
-    </form>
   )
 }
